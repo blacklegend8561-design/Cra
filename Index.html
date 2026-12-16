@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>کلاس CRA</title>
+<meta name="claude:search" content="یک اتاق گفتگوی صوتی و متنی برای یک کلاس ۳۲ نفره. ورود با کد اتاق، بدون میزبان و همیشگی. شامل لیست حاضرین، نشانگر صحبت کردن، قطع و وصل میکروفون و چت متنی. شبیه یک اتاق Discord یا Google Meet ساده.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#0e1015; --panel:#171a22; --panel2:#1f232e; --text:#e9ecf3; --muted:#8a93a6;
+  --accent:#4f8cff; --accent-text:#fff; --danger:#ff5a6a; --ok:#35d07f; --line:#2a2f3c;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f2f4f9; --panel:#ffffff; --panel2:#eef1f7; --text:#1a1d26; --muted:#667085;
+    --accent:#2f6df0; --accent-text:#fff; --danger:#d93a4a; --ok:#1a9d5c; --line:#d9deea;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f2f4f9; --panel:#ffffff; --panel2:#eef1f7; --text:#1a1d26; --muted:#667085;
+  --accent:#2f6df0; --accent-text:#fff; --danger:#d93a4a; --ok:#1a9d5c; --line:#d9deea;
+  color-scheme:light;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Vazirmatn',Tahoma,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+.hidden{display:none !important}
+
+/* login */
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+.card h1{margin:0 0 4px;font-size:22px;font-weight:800}
+.card p{margin:0 0 18px;color:var(--muted);font-size:13px}
+label{display:block;margin:12px 0 6px;font-size:13px;color:var(--muted)}
+input[type=text],input[type=password]{width:100%;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;outline:none}
+input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
+.row{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
+.row input{width:auto;accent-color:var(--accent)}
+.btn{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-text);font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.err{margin-top:12px;color:var(--danger);font-size:13px;min-height:20px}
+.hint{margin-top:10px;color:var(--muted);font-size:12px}
+
+/* room */
+#room{height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:16px;font-weight:800}
+.badge{padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.badge.warn{color:var(--danger);border-color:var(--danger)}
+.leave{border:1px solid var(--line);background:transparent;padding:6px 12px;border-radius:10px;cursor:pointer;color:var(--danger)}
+.notice{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px}
+.main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px}
+@media (min-width:820px){.main{flex-direction:row}}
+.members{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
+.member{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border:2px solid var(--line);border-radius:14px;transition:border-color .12s}
+.member.speaking{border-color:var(--ok)}
+.avatar{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;font-weight:800}
+.mname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.mic{flex:none;font-size:15px;opacity:.9}
+.chat{flex:1;min-height:180px;max-height:42vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+@media (min-width:820px){.chat{max-width:380px;max-height:none}}
+.msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.msg{padding:6px 10px;border-radius:10px;background:var(--panel2);max-width:90%;word-break:break-word;font-size:14px}
+.msg.mine{align-self:flex-start;background:var(--accent);color:var(--accent-text)}
+.msg b{display:block;font-size:11px;opacity:.75;font-weight:600}
+.msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:12px}
+.chatform{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.chatform input{flex:1;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;outline:none}
+.chatform button{padding:0 14px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-text);cursor:pointer}
+.bar{display:flex;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line)}
+#micBtn{min-width:200px;padding:13px 22px;border:0;border-radius:99px;font-weight:600;cursor:pointer;background:var(--danger);color:#fff}
+#micBtn.live{background:var(--ok)}
+#micBtn:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>کلاس CRA 🎙️</h1>
+    <p>برای ورود، اسم و کد اتاق را وارد کن.</p>
+    <label for="nameIn">اسم شما</label>
+    <input id="nameIn" type="text" maxlength="20" autocomplete="off" placeholder="مثلاً علی">
+    <label for="codeIn">کد اتاق</label>
+    <input id="codeIn" type="password" autocomplete="off" placeholder="کد اتاق">
+    <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
+    <button id="joinBtn" class="btn">ورود</button>
+    <div id="loginErr" class="err" role="alert"></div>
+    <div class="hint">بعد از ورود میکروفونت روشن است. برای جلوگیری از اکو، بهتر است هدفون بزنی.</div>
+  </div>
+</div>
+
+<div id="room" class="hidden">
+  <div class="top">
+    <div style="display:flex;align-items:center;gap:10px"><h2>کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span></div>
+    <button id="leaveBtn" class="leave">خروج</button>
+  </div>
+  <div id="notice" class="notice hidden"></div>
+  <div class="main">
+    <div id="members" class="members"></div>
+    <div class="chat">
+      <div id="msgs" class="msgs"></div>
+      <div class="chatform">
+        <input id="chatIn" type="text" maxlength="500" autocomplete="off" placeholder="پیام بنویس...">
+        <button id="chatBtn" type="button">ارسال</button>
+      </div>
+    </div>
+  </div>
+  <div class="bar"><button id="micBtn" type="button">🔇 بی‌صدا (برای صحبت بزن)</button></div>
+  <div id="audios" class="hidden"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===== تنظیمات ===== */
+var ROOM_CODE = 'cra';                 // کد ورود
+var MAX = 32;                          // ظرفیت کلاس
+var APP_ID = 'cra-class-voice-v1';     // شناسه برنامه برای اتصال آنلاین
+var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.20.0/+esm';
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* ===== حالت آنلاین: Trystero (WebRTC بدون سرور) ===== */
+async function onlineTransport(roomId, stream){
+  var mod = await Promise.race([
+    import(TRYSTERO_URL),
+    new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 12000); })
+  ]);
+  var room = mod.joinRoom({ appId: APP_ID }, roomId);
+  var H = { join: [], leave: [], stream: [] };
+  room.onPeerJoin(function(id){
+    if (stream) { try { room.addStream(stream, id); } catch(e){ console.warn(e); } }
+    H.join.forEach(function(f){ f(id); });
+  });
+  room.onPeerLeave(function(id){ H.leave.forEach(function(f){ f(id); }); });
+  room.onPeerStream(function(s, id){ H.stream.forEach(function(f){ f(s, id); }); });
+  return {
+    onJoin: function(f){ H.join.push(f); },
+    onLeave: function(f){ H.leave.push(f); },
+    onStream: function(f){ H.stream.push(f); },
+    action: function(name){ var a = room.makeAction(name); return [a[0], a[1]]; },
+    start: function(){},
+    leave: function(){ try { room.leave(); } catch(e){} }
+  };
+}
+
+/* ===== حالت تست محلی: BroadcastChannel به‌عنوان سیگنال + WebRTC واقعی ===== */
+function localTransport(roomId, stream){
+  var me = Math.random().toString(36).slice(2, 10);
+  var bc = new BroadcastChannel('cra-test-' + roomId);
+  var pcs = new Map(), known = new Set();
+  var H = { join: [], leave: [], stream: [] }, A = {};
+  function post(m){ bc.postMessage(m); }
+  function addKnown(id){
+    if (known.has(id)) return false;
+    known.add(id);
+    H.join.forEach(function(f){ f(id); });
+    return true;
+  }
+  function drop(id){
+    var pc = pcs.get(id);
+    if (pc) { try { pc.close(); } catch(e){} pcs.delete(id); }
+    if (known.delete(id)) H.leave.forEach(function(f){ f(id); });
+  }
+  function mk(id){
+    var pc = new RTCPeerConnection();
+    pcs.set(id, pc);
+    pc._q = Promise.resolve();
+    pc.onicecandidate = function(e){
+      if (e.candidate) post({ t: 'sig', from: me, to: id, c: e.candidate.toJSON() });
+    };
+    pc.ontrack = function(e){
+      var s = (e.streams && e.streams[0]) || new MediaStream([e.track]);
+      H.stream.forEach(function(f){ f(s, id); });
+    };
+    pc.onconnectionstatechange = function(){ if (pc.connectionState === 'failed') drop(id); };
+    return pc;
+  }
+  async function initiate(id){
+    var pc = mk(id);
+    if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+    else pc.addTransceiver('audio', { direction: 'recvonly' });
+    var offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    post({ t: 'sig', from: me, to: id, d: pc.localDescription.toJSON() });
+  }
+  bc.onmessage = function(ev){
+    var m = ev.data;
+    if (!m || m.from === me) return;
+    if (m.to && m.to !== me) return;
+    if (m.t === 'hello') {
+      var isNew = addKnown(m.from);
+      if (!m.reply) post({ t: 'hello', from: me, to: m.from, reply: true });
+      if (isNew && me < m.from) initiate(m.from).catch(function(e){ console.warn(e); });
+    } else if (m.t === 'bye') {
+      drop(m.from);
+    } else if (m.t === 'act') {
+      (A[m.name] || []).forEach(function(f){ f(m.data, m.from); });
+    } else if (m.t === 'sig') {
+      var pc = pcs.get(m.from);
+      if (m.d && m.d.type === 'offer') {
+        if (pc) { try { pc.close(); } catch(e){} }
+        pc = mk(m.from);
+        addKnown(m.from);
+      }
+      if (!pc) return;
+      pc._q = pc._q.then(async function(){
+        try {
+          if (m.d) {
+            await pc.setRemoteDescription(m.d);
+            if (m.d.type === 'offer') {
+              if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+              var ans = await pc.createAnswer();
+              await pc.setLocalDescription(ans);
+              post({ t: 'sig', from: me, to: m.from, d: pc.localDescription.toJSON() });
+            }
+          } else if (m.c) {
+            await pc.addIceCandidate(m.c);
+          }
+        } catch(e){ console.warn(e); }
+      });
+    }
+  };
+  window.addEventListener('pagehide', function(){ post({ t: 'bye', from: me }); });
+  return {
+    onJoin: function(f){ H.join.push(f); },
+    onLeave: function(f){ H.leave.push(f); },
+    onStream: function(f){ H.stream.push(f); },
+    action: function(name){
+      A[name] = A[name] || [];
+      return [
+        function(data, to){ post({ t: 'act', from: me, to: to, name: name, data: data }); },
+        function(f){ A[name].push(f); }
+      ];
+    },
+    start: function(){ post({ t: 'hello', from: me }); },
+    leave: function(){
+      post({ t: 'bye', from: me });
+      pcs.forEach(function(pc){ try { pc.close(); } catch(e){} });
+      pcs.clear(); known.clear(); bc.close();
+    }
+  };
+}
+
+/* ===== وضعیت برنامه ===== */
+var transport = null, localStream = null, myName = '', muted = true, ac = null;
+var members = new Map();               // key -> {name, muted, el}
+var meters = new Map();                // key -> {an, buf}
+var audioEls = new Map();              // peerId -> <audio>
+var sendHello, sendState, sendChat;
+
+function showNotice(text){
+  var n = $('notice');
+  n.textContent = text;
+  n.classList.remove('hidden');
+}
+
+/* ===== رندر ===== */
+function render(){
+  var box = $('members');
+  box.innerHTML = '';
+  members.forEach(function(m, key){
+    var el = document.createElement('div');
+    el.className = 'member';
+    var av = document.createElement('div');
+    av.className = 'avatar';
+    av.textContent = (m.name || '؟').trim().charAt(0).toUpperCase() || '؟';
+    var nm = document.createElement('div');
+    nm.className = 'mname';
+    nm.textContent = m.name + (key === 'me' ? ' (شما)' : '');
+    var mic = document.createElement('div');
+    mic.className = 'mic';
+    mic.textContent = m.muted ? '🔇' : '🎙️';
+    el.appendChild(av); el.appendChild(nm); el.appendChild(mic);
+    box.appendChild(el);
+    m.el = el;
+  });
+  var c = $('count');
+  c.textContent = members.size + ' / ' + MAX;
+  c.classList.toggle('warn', members.size > MAX);
+}
+
+function addMsg(name, text, mine, sys){
+  var box = $('msgs');
+  var d = document.createElement('div');
+  d.className = 'msg' + (mine ? ' mine' : '') + (sys ? ' sys' : '');
+  if (!sys) {
+    var b = document.createElement('b');
+    b.textContent = name;
+    d.appendChild(b);
+  }
+  d.appendChild(document.createTextNode(text));
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ===== تشخیص صحبت کردن ===== */
+function watch(stream, key){
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var src = ac.createMediaStreamSource(stream);
+    var an = ac.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    meters.set(key, { an: an, buf: new Uint8Array(an.fftSize) });
+  } catch(e){ console.warn(e); }
+}
+setInterval(function(){
+  meters.forEach(function(mt, key){
+    var m = members.get(key);
+    if (!m || !m.el) return;
+    mt.an.getByteTimeDomainData(mt.buf);
+    var sum = 0;
+    for (var i = 0; i < mt.buf.length; i++) { var v = (mt.buf[i] - 128) / 128; sum += v * v; }
+    var rms = Math.sqrt(sum / mt.buf.length);
+    m.el.classList.toggle('speaking', rms > 0.03 && !(key === 'me' && muted));
+  });
+}, 120);
+
+/* ===== میکروفون ===== */
+function updateMicBtn(){
+  var b = $('micBtn');
+  if (!localStream) {
+    b.disabled = true;
+    b.textContent = '🚫 میکروفون در دسترس نیست (فقط شنونده)';
+    return;
+  }
+  b.disabled = false;
+  b.classList.toggle('live', !muted);
+  b.textContent = muted ? '🔇 بی‌صدا (برای صحبت بزن)' : '🎙️ در حال صحبت (برای قطع بزن)';
+}
+function setMuted(v){
+  muted = v;
+  if (localStream) localStream.getAudioTracks().forEach(function(t){ t.enabled = !v; });
+  members.get('me').muted = v;
+  var me = members.get('me');
+  if (me && me.el) {
+    var mic = me.el.querySelector('.mic');
+    if (mic) mic.textContent = v ? '🔇' : '🎙️';
+  }
+  updateMicBtn();
+  if (sendState) sendState({ muted: v });
+}
+
+/* ===== ورود ===== */
+async function join(){
+  var err = $('loginErr');
+  err.textContent = '';
+  var name = $('nameIn').value.trim().slice(0, 20);
+  var code = $('codeIn').value.trim().toLowerCase();
+  var test = $('testIn').checked;
+  if (!name) { err.textContent = 'اسمت را وارد کن.'; return; }
+  if (code !== ROOM_CODE) { err.textContent = 'کد اتاق اشتباه است.'; return; }
+  var btn = $('joinBtn');
+  btn.disabled = true;
+  btn.textContent = 'در حال ورود...';
+  myName = name;
+
+  var micOk = true, micErr = '';
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    muted = false;
+  } catch(e){
+    micOk = false;
+    micErr = (e && e.name) ? e.name : 'unknown';
+    localStream = null;
+  }
+
+  var roomId = 'cra-' + ROOM_CODE;
+  try {
+    transport = test ? localTransport(roomId, localStream) : await onlineTransport(roomId, localStream);
+  } catch(e){
+    console.warn(e);
+    if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
+    localStream = null;
+    err.textContent = test ? 'ساخت حالت تست ممکن نشد.' : 'اتصال آنلاین برقرار نشد. اینترنت را بررسی کن (یا حالت تست محلی را روشن کن).';
+    btn.disabled = false;
+    btn.textContent = 'ورود';
+    return;
+  }
+
+  members.set('me', { name: myName, muted: muted, el: null });
+  var helloA = transport.action('hello');
+  var stateA = transport.action('state');
+  var chatA = transport.action('chat');
+  sendHello = helloA[0]; sendState = stateA[0]; sendChat = chatA[0];
+
+  helloA[1](function(data, id){
+    if (!data || typeof data.name !== 'string') return;
+    var m = members.get(id) || { name: '', muted: true, el: null };
+    m.name = data.name.slice(0, 20) || 'ناشناس';
+    m.muted = !!data.muted;
+    members.set(id, m);
+    render();
+  });
+  stateA[1](function(data, id){
+    var m = members.get(id);
+    if (!m || !data) return;
+    m.muted = !!data.muted;
+    render();
+  });
+  chatA[1](function(text, id){
+    if (typeof text !== 'string') return;
+    var m = members.get(id);
+    addMsg(m ? m.name : 'ناشناس', text.slice(0, 500), false, false);
+  });
+
+  transport.onJoin(function(id){
+    if (!members.has(id)) members.set(id, { name: 'ناشناس', muted: true, el: null });
+    render();
+    sendHello({ name: myName, muted: muted }, id);
+    var m = members.get(id);
+    addMsg('', 'یک نفر وارد شد', false, true);
+  });
+  transport.onLeave(function(id){
+    var m = members.get(id);
+    addMsg('', (m && m.name !== 'ناشناس' ? m.name : 'یک نفر') + ' خارج شد', false, true);
+    members.delete(id);
+    meters.delete(id);
+    var a = audioEls.get(id);
+    if (a) { a.srcObject = null; a.remove(); audioEls.delete(id); }
+    render();
+  });
+  transport.onStream(function(stream, id){
+    var a = audioEls.get(id);
+    if (!a) {
+      a = document.createElement('audio');
+      a.autoplay = true;
+      a.setAttribute('playsinline', '');
+      $('audios').appendChild(a);
+      audioEls.set(id, a);
+    }
+    a.srcObject = stream;
+    var p = a.play();
+    if (p && p.catch) p.catch(function(){});
+    if (!meters.has(id)) watch(stream, id);
+  });
+
+  $('login').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('modeTag').textContent = test ? 'حالت تست' : 'آنلاین';
+  render();
+  if (localStream) watch(localStream, 'me');
+  updateMicBtn();
+  if (!micOk) showNotice('[' + micErr + '] ' + 'به میکروفون دسترسی نداری (اجازه نداده‌ای یا مرورگر اجازه نمی‌دهد). فقط می‌توانی بشنوی و چت کنی.');
+  addMsg('', (localStream ? 'وارد کلاس شدی. میکروفونت روشن است.' : 'وارد کلاس شدی.'), false, true);
+  transport.start();
+}
+
+function leave(){
+  try { if (transport) transport.leave(); } catch(e){}
+  if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
+  location.reload();
+}
+
+function sendMessage(){
+  var inp = $('chatIn');
+  var text = inp.value.trim().slice(0, 500);
+  if (!text || !sendChat) return;
+  sendChat(text);
+  addMsg(myName, text, true, false);
+  inp.value = '';
+}
+
+/* ===== رویدادها ===== */
+$('joinBtn').addEventListener('click', join);
+$('codeIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') join(); });
+$('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('codeIn').focus(); });
+$('leaveBtn').addEventListener('click', leave);
+$('micBtn').addEventListener('click', function(){ setMuted(!muted); });
+$('chatBtn').addEventListener('click', sendMessage);
+$('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMessage(); });
+
+})();
+</script>
+</body>
+</html>
