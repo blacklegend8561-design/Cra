@@ -104,6 +104,7 @@ input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{borde
 #micBtn:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
 .diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;line-height:1.8;max-height:50vh;overflow:auto;margin:0;font-family:inherit}
 select{width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;outline:none}
+.adv{margin-top:12px;color:var(--muted);font-size:13px}.adv summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -116,11 +117,19 @@ select{width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);b
     <label for="nameIn">اسم شما</label>
     <input id="nameIn" type="text" maxlength="20" autocomplete="off" placeholder="مثلاً علی">
     <label for="stratIn">روش اتصال (همه‌ی افراد کلاس باید یکی را انتخاب کنند)</label>
-    <select id="stratIn"><option value="nostr">روش A (پیش‌فرض)</option><option value="mqtt">روش B</option><option value="torrent">روش C</option></select>
+    <select id="stratIn"><option value="nostr">روش A</option><option value="mqtt">روش B</option><option value="torrent" selected>روش C (پیش‌فرض)</option></select>
+    <details class="adv"><summary>تنظیم TURN (اختیاری، برای وقتی که اتصال مستقیم بسته است)</summary>
+      <label for="turnUrl">آدرس TURN (مثل turn:host:3478) یا آدرس API (https://...)</label>
+      <input id="turnUrl" type="text" autocomplete="off" placeholder="turn:... یا https://...">
+      <label for="turnUser">نام کاربری (فقط برای آدرس turn:)</label>
+      <input id="turnUser" type="text" autocomplete="off">
+      <label for="turnPass">رمز (فقط برای آدرس turn:)</label>
+      <input id="turnPass" type="text" autocomplete="off">
+    </details>
     <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
     <button id="joinBtn" class="btn">ورود به لابی</button>
     <div id="loginErr" class="err" role="alert"></div>
-    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۳</div>
+    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۵</div>
   </div>
 </div>
 
@@ -218,29 +227,47 @@ var STRAT_URLS = {
   mqtt: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/mqtt@0.27.0/+esm',
   torrent: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/torrent@0.27.0/+esm'
 };
-var strategy = 'nostr';                // روش پیدا کردن همدیگر (همه‌ی کلاس باید یکی باشد)
+var strategy = 'torrent';                // روش پیدا کردن همدیگر (همه‌ی کلاس باید یکی باشد)
 
 var CLASS_CFG = { roomId: 'cra-' + ROOM_CODE, rid: 'cra', name: 'کلاس CRA', max: CLASS_MAX, code: ROOM_CODE, perm: true, by: '' };
 
 // STUN همیشه هست. برای کسانی که اتصال مستقیم‌شان بسته است (مثل اینترنت موبایل) باید TURN هم باشد.
 // TURN رایگان فقط با ثبت‌نام گرفته می‌شود. یکی از این دو را پر کن:
 var TURN_API_URL = '';   // مثال: 'https://APPNAME.metered.live/api/v1/turn/credentials?apiKey=KEY'
-var TURN_STATIC = [];    // یا مستقیم: [{ urls: ['turn:...'], username: '...', credential: '...' }]
+var TURN_STATIC = [{
+  urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'],
+  username: '000000002112823795',
+  credential: 'mSwiz15qyxVJ4U0AByfakvp3yjI='
+}];
 var STUN_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 var iceCache = null, iceCacheAt = 0, turnState = 'unset';
+var userTurn = null;      // تنظیم دستی TURN از صفحه‌ی ورود
+async function fetchTurnApi(url){
+  var ctl = new AbortController();
+  var tm = setTimeout(function(){ ctl.abort(); }, 5000);
+  try {
+    var res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error('http ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(tm); }
+}
 async function getIceServers(){
   if (iceCache && Date.now() - iceCacheAt < 20 * 60 * 1000) return iceCache;
   var list = STUN_SERVERS.concat(TURN_STATIC);
   turnState = TURN_STATIC.length ? 'static' : 'unset';
-  if (TURN_API_URL) {
+  var apiUrl = TURN_API_URL;
+  var uu = userTurn && userTurn.url ? userTurn.url.trim() : '';
+  if (uu) {
+    if (/^https?:/i.test(uu)) apiUrl = uu;
+    else {
+      var urls = uu.split(/[\s,]+/).filter(Boolean);
+      if (urls.length) { list = list.concat([{ urls: urls, username: userTurn.user || '', credential: userTurn.pass || '' }]); turnState = 'manual'; }
+    }
+  }
+  if (apiUrl) {
     try {
-      var ctl = new AbortController();
-      var tm = setTimeout(function(){ ctl.abort(); }, 5000);
-      var res = await fetch(TURN_API_URL, { signal: ctl.signal });
-      clearTimeout(tm);
-      if (!res.ok) throw new Error('http ' + res.status);
-      var js = await res.json();
-      if (Array.isArray(js) && js.length) { list = STUN_SERVERS.concat(js); turnState = 'api'; }
+      var js = await fetchTurnApi(apiUrl);
+      if (Array.isArray(js) && js.length) { list = list.concat(js); turnState = 'api'; }
       else turnState = 'api-empty';
     } catch(e){ console.warn('TURN fetch failed', e); turnState = 'api-failed'; }
   }
@@ -1166,7 +1193,7 @@ async function runDiag(){
   L.push('روش اتصال: ' + strategy);
   if (testMode) { L.push('در حالت تست محلی تست شبکه معنی ندارد.'); out.textContent = L.join('\n'); return; }
   var ice = await getIceServers();
-  var names = { unset: 'تنظیم نشده', 'static': 'ثابت', api: 'از API گرفته شد', 'api-empty': 'API جواب خالی داد', 'api-failed': 'گرفتن از API ناموفق بود' };
+  var names = { unset: 'تنظیم نشده', 'static': 'ثابت', api: 'از API گرفته شد', 'api-empty': 'API جواب خالی داد', 'api-failed': 'گرفتن از API ناموفق بود', manual: 'دستی (واردشده در صفحه)' };
   L.push('تنظیم TURN: ' + (names[turnState] || turnState));
   var ty = await gatherTypes(ice);
   L.push('STUN: ' + (ty.srflx ? 'کار می‌کند ✅' : 'جواب نداد ❌'));
@@ -1205,8 +1232,10 @@ function login(){
   if (!name) { err.textContent = 'اسمت را وارد کن.'; return; }
   myName = name;
   testMode = $('testIn').checked;
-  strategy = STRAT_URLS[$('stratIn').value] ? $('stratIn').value : 'nostr';
-  try { localStorage.setItem('cra-strat', strategy); } catch(e){}
+  strategy = STRAT_URLS[$('stratIn').value] ? $('stratIn').value : 'torrent';
+  try { localStorage.setItem('cra-strat2', strategy); } catch(e){}
+  userTurn = { url: $('turnUrl').value, user: $('turnUser').value.trim(), pass: $('turnPass').value.trim() };
+  try { localStorage.setItem('cra-turn', JSON.stringify(userTurn)); } catch(e){}
   try { localStorage.setItem('cra-name', name); } catch(e){}
   $('lobbyHello').textContent = 'سلام ' + name;
   showScreen('lobby');
@@ -1239,7 +1268,8 @@ $('chatBtn').addEventListener('click', sendMessage);
 $('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMessage(); });
 
 try { var saved = localStorage.getItem('cra-name'); if (saved) $('nameIn').value = saved; } catch(e){}
-try { var savedStrat = localStorage.getItem('cra-strat'); if (savedStrat && STRAT_URLS[savedStrat]) $('stratIn').value = savedStrat; } catch(e){}
+try { var savedTurn = JSON.parse(localStorage.getItem('cra-turn') || 'null'); if (savedTurn) { $('turnUrl').value = savedTurn.url || ''; $('turnUser').value = savedTurn.user || ''; $('turnPass').value = savedTurn.pass || ''; } } catch(e){}
+try { var savedStrat = localStorage.getItem('cra-strat2'); if (savedStrat && STRAT_URLS[savedStrat]) $('stratIn').value = savedStrat; } catch(e){}
 
 })();
 </script>
