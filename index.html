@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>کلاس CRA</title>
-<meta name="claude:search" content="یک اتاق گفتگوی صوتی و متنی برای یک کلاس ۳۲ نفره. ورود با کد اتاق، بدون میزبان و همیشگی. شامل لیست حاضرین، نشانگر صحبت کردن، قطع و وصل میکروفون و چت متنی. شبیه یک اتاق Discord یا Google Meet ساده.">
+<meta name="claude:search" content="یک اتاق گفتگوی صوتی و متنی برای یک کلاس ۳۲ نفره. ورود با کد اتاق، بدون میزبان و همیشگی. شامل لیست حاضرین، نشانگر صحبت کردن، قطع و وصل میکروفون، چت متنی و اتصال مجدد خودکار. شبیه یک اتاق Discord یا Google Meet ساده.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
@@ -56,7 +56,9 @@ input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
 .top h2{margin:0;font-size:16px;font-weight:800}
 .badge{padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
 .badge.warn{color:var(--danger);border-color:var(--danger)}
-.leave{border:1px solid var(--line);background:transparent;padding:6px 12px;border-radius:10px;cursor:pointer;color:var(--danger)}
+.acts{display:flex;gap:8px}
+.tbtn{border:1px solid var(--line);background:transparent;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:13px}
+.tbtn.leave{color:var(--danger)}
 .notice{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px}
 .main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px}
 @media (min-width:820px){.main{flex-direction:row}}
@@ -102,7 +104,10 @@ input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
 <div id="room" class="hidden">
   <div class="top">
     <div style="display:flex;align-items:center;gap:10px"><h2>کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span></div>
-    <button id="leaveBtn" class="leave">خروج</button>
+    <div class="acts">
+      <button id="reconBtn" class="tbtn" type="button">اتصال مجدد</button>
+      <button id="leaveBtn" class="tbtn leave" type="button">خروج</button>
+    </div>
   </div>
   <div id="notice" class="notice hidden"></div>
   <div class="main">
@@ -129,6 +134,19 @@ var MAX = 32;                          // ظرفیت کلاس
 var APP_ID = 'cra-class-voice-v1';     // شناسه برنامه برای اتصال آنلاین
 var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.20.0/+esm';
 
+// STUN + TURN: TURN برای کسانی است که پشت NAT سخت (مثل اینترنت موبایل) هستند
+var ICE_SERVERS = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'],
+    username: 'openrelayproject', credential: 'openrelayproject' }
+];
+
+var BEAT_EVERY = 4000;        // ارسال ضربان
+var GHOST_AFTER = 20000;      // حذف کسی که ضربانش قطع شده
+var MISSING_AFTER = 20000;    // اگر کسی را بقیه دارند و من ندارم، بعد از این مدت اتصال مجدد
+var REJOIN_COOLDOWN = 45000;  // حداقل فاصله بین دو اتصال مجدد خودکار
+var MAX_AUTO_REJOIN = 3;      // حداکثر دفعات اتصال مجدد خودکار
+
 var $ = function(id){ return document.getElementById(id); };
 
 /* ===== حالت آنلاین: Trystero (WebRTC بدون سرور) ===== */
@@ -137,7 +155,7 @@ async function onlineTransport(roomId, stream){
     import(TRYSTERO_URL),
     new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 12000); })
   ]);
-  var room = mod.joinRoom({ appId: APP_ID }, roomId);
+  var room = mod.joinRoom({ appId: APP_ID, rtcConfig: { iceServers: ICE_SERVERS } }, roomId);
   var H = { join: [], leave: [], stream: [] };
   room.onPeerJoin(function(id){
     if (stream) { try { room.addStream(stream, id); } catch(e){ console.warn(e); } }
@@ -146,6 +164,7 @@ async function onlineTransport(roomId, stream){
   room.onPeerLeave(function(id){ H.leave.forEach(function(f){ f(id); }); });
   room.onPeerStream(function(s, id){ H.stream.forEach(function(f){ f(s, id); }); });
   return {
+    id: mod.selfId,
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
@@ -161,7 +180,8 @@ function localTransport(roomId, stream){
   var bc = new BroadcastChannel('cra-test-' + roomId);
   var pcs = new Map(), known = new Set();
   var H = { join: [], leave: [], stream: [] }, A = {};
-  function post(m){ bc.postMessage(m); }
+  var closed = false;
+  function post(m){ if (!closed) bc.postMessage(m); }
   function addKnown(id){
     if (known.has(id)) return false;
     known.add(id);
@@ -234,6 +254,7 @@ function localTransport(roomId, stream){
   };
   window.addEventListener('pagehide', function(){ post({ t: 'bye', from: me }); });
   return {
+    id: me,
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
@@ -247,6 +268,7 @@ function localTransport(roomId, stream){
     start: function(){ post({ t: 'hello', from: me }); },
     leave: function(){
       post({ t: 'bye', from: me });
+      closed = true;
       pcs.forEach(function(pc){ try { pc.close(); } catch(e){} });
       pcs.clear(); known.clear(); bc.close();
     }
@@ -255,16 +277,22 @@ function localTransport(roomId, stream){
 
 /* ===== وضعیت برنامه ===== */
 var transport = null, localStream = null, myName = '', muted = true, ac = null;
+var testMode = false, roomId = '';
 var members = new Map();               // key -> {name, muted, el}
 var meters = new Map();                // key -> {an, buf}
 var audioEls = new Map();              // peerId -> <audio>
-var sendHello, sendState, sendChat;
+var lastSeen = new Map();              // peerId -> زمان آخرین ضربان
+var rosters = new Map();               // peerId -> {ids, t} لیست کسانی که او به آنها وصل است
+var missingSince = new Map();          // peerId -> از کی بقیه او را دارند و من ندارم
+var sendHello, sendState, sendChat, sendBeat;
+var rejoining = false, lastRejoin = 0, rejoinCount = 0, hiddenAt = 0, timersOn = false;
 
 function showNotice(text){
   var n = $('notice');
   n.textContent = text;
   n.classList.remove('hidden');
 }
+function hideNotice(){ $('notice').classList.add('hidden'); }
 
 /* ===== رندر ===== */
 function render(){
@@ -344,14 +372,187 @@ function updateMicBtn(){
 function setMuted(v){
   muted = v;
   if (localStream) localStream.getAudioTracks().forEach(function(t){ t.enabled = !v; });
-  members.get('me').muted = v;
   var me = members.get('me');
-  if (me && me.el) {
-    var mic = me.el.querySelector('.mic');
-    if (mic) mic.textContent = v ? '🔇' : '🎙️';
+  if (me) {
+    me.muted = v;
+    if (me.el) {
+      var mic = me.el.querySelector('.mic');
+      if (mic) mic.textContent = v ? '🔇' : '🎙️';
+    }
   }
   updateMicBtn();
   if (sendState) sendState({ muted: v });
+}
+
+/* ===== مدیریت افراد ===== */
+function removePeer(id, silent){
+  var m = members.get(id);
+  if (!m) return;
+  if (!silent) addMsg('', (m.name && m.name !== 'ناشناس' ? m.name : 'یک نفر') + ' خارج شد', false, true);
+  members.delete(id);
+  meters.delete(id);
+  lastSeen.delete(id);
+  rosters.delete(id);
+  var a = audioEls.get(id);
+  if (a) { a.srcObject = null; a.remove(); audioEls.delete(id); }
+  render();
+}
+
+function liveIds(){
+  var now = Date.now(), out = [];
+  members.forEach(function(m, id){
+    if (id === 'me') return;
+    if (now - (lastSeen.get(id) || 0) < 12000) out.push(id);
+  });
+  return out;
+}
+
+/* ===== اتصال و ثبت رویدادها ===== */
+async function makeTransport(){
+  return testMode ? localTransport(roomId, localStream) : await onlineTransport(roomId, localStream);
+}
+
+function wire(t){
+  var helloA = t.action('hello');
+  var stateA = t.action('state');
+  var chatA = t.action('chat');
+  var beatA = t.action('beat');
+  sendHello = helloA[0]; sendState = stateA[0]; sendChat = chatA[0]; sendBeat = beatA[0];
+
+  helloA[1](function(data, id){
+    if (!data || typeof data.name !== 'string') return;
+    var m = members.get(id) || { name: '', muted: true, el: null };
+    m.name = data.name.slice(0, 20) || 'ناشناس';
+    m.muted = !!data.muted;
+    members.set(id, m);
+    lastSeen.set(id, Date.now());
+    render();
+  });
+  stateA[1](function(data, id){
+    var m = members.get(id);
+    if (!m || !data) return;
+    m.muted = !!data.muted;
+    render();
+  });
+  chatA[1](function(text, id){
+    if (typeof text !== 'string') return;
+    var m = members.get(id);
+    addMsg(m ? m.name : 'ناشناس', text.slice(0, 500), false, false);
+  });
+  beatA[1](function(data, id){
+    if (!data) return;
+    lastSeen.set(id, Date.now());
+    rosters.set(id, { ids: Array.isArray(data.ids) ? data.ids.slice(0, 64) : [], t: Date.now() });
+    var m = members.get(id);
+    if (!m) return;
+    var changed = false;
+    if (typeof data.name === 'string' && data.name && m.name !== data.name.slice(0, 20)) { m.name = data.name.slice(0, 20); changed = true; }
+    if (typeof data.muted === 'boolean' && m.muted !== data.muted) { m.muted = data.muted; changed = true; }
+    if (changed) render();
+  });
+
+  t.onJoin(function(id){
+    if (!members.has(id)) members.set(id, { name: 'ناشناس', muted: true, el: null });
+    lastSeen.set(id, Date.now());
+    render();
+    sendHello({ name: myName, muted: muted }, id);
+    addMsg('', 'یک نفر وارد شد', false, true);
+  });
+  t.onLeave(function(id){ removePeer(id, false); });
+  t.onStream(function(stream, id){
+    var a = audioEls.get(id);
+    if (!a) {
+      a = document.createElement('audio');
+      a.autoplay = true;
+      a.setAttribute('playsinline', '');
+      $('audios').appendChild(a);
+      audioEls.set(id, a);
+    }
+    a.srcObject = stream;
+    var p = a.play();
+    if (p && p.catch) p.catch(function(){});
+    if (!meters.has(id)) watch(stream, id);
+  });
+}
+
+/* ===== اتصال مجدد ===== */
+async function rejoin(manual){
+  if (rejoining || !transport) return;
+  var now = Date.now();
+  if (!manual) {
+    if (now - lastRejoin < REJOIN_COOLDOWN) return;
+    if (rejoinCount >= MAX_AUTO_REJOIN) {
+      showNotice('بعضی افراد با اتصال فعلی قابل دیدن نیستند. با دکمه‌ی «اتصال مجدد» دوباره امتحان کن.');
+      return;
+    }
+    rejoinCount++;
+  }
+  rejoining = true;
+  lastRejoin = now;
+  addMsg('', 'در حال اتصال مجدد...', false, true);
+  try { transport.leave(); } catch(e){}
+  Array.from(members.keys()).forEach(function(id){ if (id !== 'me') removePeer(id, true); });
+  rosters.clear();
+  missingSince.clear();
+  try {
+    transport = await makeTransport();
+    wire(transport);
+    transport.start();
+    hideNotice();
+    addMsg('', 'اتصال مجدد انجام شد.', false, true);
+  } catch(e){
+    console.warn(e);
+    showNotice('اتصال مجدد ناموفق بود. اینترنت را بررسی کن و دوباره «اتصال مجدد» را بزن.');
+  }
+  rejoining = false;
+}
+
+function housekeeping(){
+  if (!transport || rejoining) return;
+  var now = Date.now();
+
+  // حذف کسانی که ضربانشان قطع شده (مثلاً برنامه را بسته‌اند)
+  Array.from(members.keys()).forEach(function(id){
+    if (id === 'me') return;
+    if (now - (lastSeen.get(id) || 0) > GHOST_AFTER) removePeer(id, false);
+  });
+
+  // پیدا کردن کسانی که بقیه دارند ولی من ندارم
+  var myId = transport.id;
+  var missing = {};
+  rosters.forEach(function(r){
+    if (now - r.t > 12000) return;
+    r.ids.forEach(function(x){
+      if (typeof x === 'string' && x !== myId && !members.has(x)) missing[x] = true;
+    });
+  });
+  missingSince.forEach(function(_, x){ if (!missing[x]) missingSince.delete(x); });
+  var needRejoin = false;
+  Object.keys(missing).forEach(function(x){
+    if (!missingSince.has(x)) missingSince.set(x, now);
+    else if (now - missingSince.get(x) > MISSING_AFTER) needRejoin = true;
+  });
+  if (needRejoin) rejoin(false);
+}
+
+function startTimers(){
+  if (timersOn) return;
+  timersOn = true;
+  setInterval(function(){
+    if (!sendBeat || rejoining) return;
+    try { sendBeat({ ids: liveIds(), name: myName, muted: muted }); } catch(e){}
+  }, BEAT_EVERY);
+  setInterval(housekeeping, 3000);
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    audioEls.forEach(function(a){ var p = a.play(); if (p && p.catch) p.catch(function(){}); });
+    if (ac && ac.state === 'suspended') ac.resume();
+    if (hiddenAt && Date.now() - hiddenAt > 15000) rejoin(true);
+    hiddenAt = 0;
+  });
+  window.addEventListener('pagehide', function(e){
+    if (!testMode && transport && !e.persisted) { try { transport.leave(); } catch(err){} }
+  });
 }
 
 /* ===== ورود ===== */
@@ -367,6 +568,8 @@ async function join(){
   btn.disabled = true;
   btn.textContent = 'در حال ورود...';
   myName = name;
+  testMode = test;
+  roomId = 'cra-' + ROOM_CODE;
 
   var micOk = true, micErr = '';
   try {
@@ -380,9 +583,8 @@ async function join(){
     localStream = null;
   }
 
-  var roomId = 'cra-' + ROOM_CODE;
   try {
-    transport = test ? localTransport(roomId, localStream) : await onlineTransport(roomId, localStream);
+    transport = await makeTransport();
   } catch(e){
     console.warn(e);
     if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
@@ -394,61 +596,7 @@ async function join(){
   }
 
   members.set('me', { name: myName, muted: muted, el: null });
-  var helloA = transport.action('hello');
-  var stateA = transport.action('state');
-  var chatA = transport.action('chat');
-  sendHello = helloA[0]; sendState = stateA[0]; sendChat = chatA[0];
-
-  helloA[1](function(data, id){
-    if (!data || typeof data.name !== 'string') return;
-    var m = members.get(id) || { name: '', muted: true, el: null };
-    m.name = data.name.slice(0, 20) || 'ناشناس';
-    m.muted = !!data.muted;
-    members.set(id, m);
-    render();
-  });
-  stateA[1](function(data, id){
-    var m = members.get(id);
-    if (!m || !data) return;
-    m.muted = !!data.muted;
-    render();
-  });
-  chatA[1](function(text, id){
-    if (typeof text !== 'string') return;
-    var m = members.get(id);
-    addMsg(m ? m.name : 'ناشناس', text.slice(0, 500), false, false);
-  });
-
-  transport.onJoin(function(id){
-    if (!members.has(id)) members.set(id, { name: 'ناشناس', muted: true, el: null });
-    render();
-    sendHello({ name: myName, muted: muted }, id);
-    var m = members.get(id);
-    addMsg('', 'یک نفر وارد شد', false, true);
-  });
-  transport.onLeave(function(id){
-    var m = members.get(id);
-    addMsg('', (m && m.name !== 'ناشناس' ? m.name : 'یک نفر') + ' خارج شد', false, true);
-    members.delete(id);
-    meters.delete(id);
-    var a = audioEls.get(id);
-    if (a) { a.srcObject = null; a.remove(); audioEls.delete(id); }
-    render();
-  });
-  transport.onStream(function(stream, id){
-    var a = audioEls.get(id);
-    if (!a) {
-      a = document.createElement('audio');
-      a.autoplay = true;
-      a.setAttribute('playsinline', '');
-      $('audios').appendChild(a);
-      audioEls.set(id, a);
-    }
-    a.srcObject = stream;
-    var p = a.play();
-    if (p && p.catch) p.catch(function(){});
-    if (!meters.has(id)) watch(stream, id);
-  });
+  wire(transport);
 
   $('login').classList.add('hidden');
   $('room').classList.remove('hidden');
@@ -459,6 +607,7 @@ async function join(){
   if (!micOk) showNotice('[' + micErr + '] ' + 'به میکروفون دسترسی نداری (اجازه نداده‌ای یا مرورگر اجازه نمی‌دهد). فقط می‌توانی بشنوی و چت کنی.');
   addMsg('', (localStream ? 'وارد کلاس شدی. میکروفونت روشن است.' : 'وارد کلاس شدی.'), false, true);
   transport.start();
+  startTimers();
 }
 
 function leave(){
@@ -481,6 +630,7 @@ $('joinBtn').addEventListener('click', join);
 $('codeIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') join(); });
 $('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('codeIn').focus(); });
 $('leaveBtn').addEventListener('click', leave);
+$('reconBtn').addEventListener('click', function(){ rejoin(true); });
 $('micBtn').addEventListener('click', function(){ setMuted(!muted); });
 $('chatBtn').addEventListener('click', sendMessage);
 $('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMessage(); });
