@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>کلاس CRA</title>
-<meta name="claude:search" content="یک اتاق گفتگوی صوتی و متنی برای یک کلاس ۳۲ نفره. ورود با کد اتاق، بدون میزبان و همیشگی. شامل لیست حاضرین، نشانگر صحبت کردن، قطع و وصل میکروفون، چت متنی و اتصال مجدد خودکار. شبیه یک اتاق Discord یا Google Meet ساده.">
+<meta name="claude:search" content="لابی و اتاق‌های گفتگوی صوتی و متنی بدون سرور. ساخت روم با کد و حداکثر نفرات، لیست روم‌های فعال، ورود با کد، و یک کلاس ۳۲ نفره همیشه باز. شامل نشانگر صحبت کردن، قطع و وصل میکروفون، چت متنی و اتصال مجدد خودکار. شبیه Discord یا Google Meet ساده.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
@@ -31,35 +31,55 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Vazirmatn',Tahoma,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
 button,input{font-family:inherit;font-size:inherit;color:inherit}
 .hidden{display:none !important}
 
-/* login */
+/* cards / forms */
 #login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
 .card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
 .card h1{margin:0 0 4px;font-size:22px;font-weight:800}
 .card p{margin:0 0 18px;color:var(--muted);font-size:13px}
 label{display:block;margin:12px 0 6px;font-size:13px;color:var(--muted)}
-input[type=text],input[type=password]{width:100%;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;outline:none}
-input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
+input[type=text],input[type=password],input[type=number]{width:100%;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;outline:none}
+input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{border-color:var(--accent)}
 .row{display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
 .row input{width:auto;accent-color:var(--accent)}
 .btn{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-text);font-weight:600;cursor:pointer}
+.btn.ghost{margin-top:8px;background:transparent;border:1px solid var(--line);color:var(--text)}
 .btn:disabled{opacity:.6;cursor:wait}
 .err{margin-top:12px;color:var(--danger);font-size:13px;min-height:20px}
 .hint{margin-top:10px;color:var(--muted);font-size:12px}
 
-/* room */
-#room{height:100%;display:flex;flex-direction:column}
+/* top bars */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .top h2{margin:0;font-size:16px;font-weight:800}
+.tleft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .badge{padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
 .badge.warn{color:var(--danger);border-color:var(--danger)}
-.acts{display:flex;gap:8px}
+.acts{display:flex;gap:8px;flex:none}
 .tbtn{border:1px solid var(--line);background:transparent;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:13px}
 .tbtn.leave{color:var(--danger)}
+.tbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
 .notice{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:13px}
+
+/* lobby */
+#lobby{height:100%;display:flex;flex-direction:column}
+.lobbybody{flex:1;min-height:0;overflow:auto;padding:14px 16px}
+.rlist{display:flex;flex-direction:column;gap:10px;max-width:640px;margin:0 auto}
+.rcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.rinfo{min-width:0}
+.rname{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmeta{color:var(--muted);font-size:12px}
+.rgo{flex:none;padding:8px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-text);font-weight:600;cursor:pointer}
+.rgo:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:10px}
+
+/* modals */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+
+/* room */
+#room{height:100%;display:flex;flex-direction:column}
 .main{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:12px 16px}
 @media (min-width:820px){.main{flex-direction:row}}
 .members{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}
@@ -82,29 +102,45 @@ input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
 #micBtn{min-width:200px;padding:13px 22px;border:0;border-radius:99px;font-weight:600;cursor:pointer;background:var(--danger);color:#fff}
 #micBtn.live{background:var(--ok)}
 #micBtn:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
+.diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;line-height:1.8;max-height:50vh;overflow:auto;margin:0;font-family:inherit}
 </style>
 </head>
 <body>
 
+<!-- ورود -->
 <div id="login">
   <div class="card">
     <h1>کلاس CRA 🎙️</h1>
-    <p>برای ورود، اسم و کد اتاق را وارد کن.</p>
+    <p>اسمت را وارد کن تا وارد لابی شوی.</p>
     <label for="nameIn">اسم شما</label>
     <input id="nameIn" type="text" maxlength="20" autocomplete="off" placeholder="مثلاً علی">
-    <label for="codeIn">کد اتاق</label>
-    <input id="codeIn" type="password" autocomplete="off" placeholder="کد اتاق">
     <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
-    <button id="joinBtn" class="btn">ورود</button>
+    <button id="joinBtn" class="btn">ورود به لابی</button>
     <div id="loginErr" class="err" role="alert"></div>
-    <div class="hint">بعد از ورود میکروفونت روشن است. برای جلوگیری از اکو، بهتر است هدفون بزنی.</div>
+    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن.</div>
   </div>
 </div>
 
+<!-- لابی -->
+<div id="lobby" class="hidden">
+  <div class="top">
+    <div class="tleft"><h2 id="lobbyHello">لابی</h2><span id="lobbyCount" class="badge">آنلاین: 1</span></div>
+    <div class="acts">
+      <button id="diagBtn2" class="tbtn" type="button">تست شبکه</button>
+      <button id="refreshBtn" class="tbtn" type="button">تازه‌سازی</button>
+      <button id="newRoomBtn" class="tbtn primary" type="button">ساخت روم</button>
+    </div>
+  </div>
+  <div id="lobbyStatus" class="notice hidden"></div>
+  <div class="lobbybody"><div id="roomList" class="rlist"></div></div>
+</div>
+
+<!-- روم -->
 <div id="room" class="hidden">
   <div class="top">
-    <div style="display:flex;align-items:center;gap:10px"><h2>کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span></div>
+    <div class="tleft"><h2 id="roomTitle">کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span><span id="codeTag" class="badge hidden"></span></div>
     <div class="acts">
+      <button id="diagBtn" class="tbtn" type="button">تست شبکه</button>
       <button id="reconBtn" class="tbtn" type="button">اتصال مجدد</button>
       <button id="leaveBtn" class="tbtn leave" type="button">خروج</button>
     </div>
@@ -124,30 +160,119 @@ input[type=text]:focus,input[type=password]:focus{border-color:var(--accent)}
   <div id="audios" class="hidden"></div>
 </div>
 
+<!-- ساخت روم -->
+<div id="createModal" class="overlay hidden">
+  <div class="card">
+    <h1>ساخت روم</h1>
+    <p>بقیه با کدی که انتخاب می‌کنی وارد می‌شوند.</p>
+    <label for="cName">اسم روم</label>
+    <input id="cName" type="text" maxlength="24" autocomplete="off" placeholder="مثلاً گروه مطالعه">
+    <label for="cCode">کد روم (۳ تا ۲۰ حرف)</label>
+    <input id="cCode" type="text" maxlength="20" autocomplete="off" placeholder="مثلاً star77">
+    <label for="cMax">حداکثر تعداد نفرات (۲ تا ۳۲)</label>
+    <input id="cMax" type="number" min="2" max="32" value="8" inputmode="numeric">
+    <div id="cErr" class="err" role="alert"></div>
+    <button id="cGo" class="btn" type="button">ساخت و ورود</button>
+    <button id="cCancel" class="btn ghost" type="button">انصراف</button>
+  </div>
+</div>
+
+<!-- ورود به روم با کد -->
+<div id="joinModal" class="overlay hidden">
+  <div class="card">
+    <h1 id="jTitle">ورود به روم</h1>
+    <p id="jSub">کد روم را وارد کن.</p>
+    <label for="jCode">کد روم</label>
+    <input id="jCode" type="password" maxlength="20" autocomplete="off" placeholder="کد روم">
+    <div id="jErr" class="err" role="alert"></div>
+    <button id="jGo" class="btn" type="button">ورود</button>
+    <button id="jCancel" class="btn ghost" type="button">انصراف</button>
+  </div>
+</div>
+
+<!-- تست شبکه -->
+<div id="diagModal" class="overlay hidden">
+  <div class="card" style="max-width:460px">
+    <h1>وضعیت اتصال</h1>
+    <p>اگر مشکل داشتی، از این گزارش اسکرین‌شات بگیر و بفرست.</p>
+    <pre id="diagOut" class="diag">...</pre>
+    <button id="diagRun" class="btn" type="button">اجرای دوباره</button>
+    <button id="diagClose" class="btn ghost" type="button">بستن</button>
+  </div>
+</div>
+
 <script>
 (function(){
 'use strict';
 
 /* ===== تنظیمات ===== */
-var ROOM_CODE = 'cra';                 // کد ورود
-var MAX = 32;                          // ظرفیت کلاس
+var ROOM_CODE = 'cra';                 // کد کلاس همیشگی
+var CLASS_MAX = 32;                    // ظرفیت کلاس
 var APP_ID = 'cra-class-voice-v1';     // شناسه برنامه برای اتصال آنلاین
+var LOBBY_ROOM = 'cra-lobby-v1';       // روم داده‌ی لابی (بدون صدا)
 var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.20.0/+esm';
 
-// STUN + TURN: TURN برای کسانی است که پشت NAT سخت (مثل اینترنت موبایل) هستند
-var ICE_SERVERS = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'],
-    username: 'openrelayproject', credential: 'openrelayproject' }
-];
+var CLASS_CFG = { roomId: 'cra-' + ROOM_CODE, rid: 'cra', name: 'کلاس CRA', max: CLASS_MAX, code: ROOM_CODE, perm: true, by: '' };
+
+// STUN همیشه هست. برای کسانی که اتصال مستقیم‌شان بسته است (مثل اینترنت موبایل) باید TURN هم باشد.
+// TURN رایگان فقط با ثبت‌نام گرفته می‌شود. یکی از این دو را پر کن:
+var TURN_API_URL = '';   // مثال: 'https://APPNAME.metered.live/api/v1/turn/credentials?apiKey=KEY'
+var TURN_STATIC = [];    // یا مستقیم: [{ urls: ['turn:...'], username: '...', credential: '...' }]
+var STUN_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+var iceCache = null, iceCacheAt = 0, turnState = 'unset';
+async function getIceServers(){
+  if (iceCache && Date.now() - iceCacheAt < 20 * 60 * 1000) return iceCache;
+  var list = STUN_SERVERS.concat(TURN_STATIC);
+  turnState = TURN_STATIC.length ? 'static' : 'unset';
+  if (TURN_API_URL) {
+    try {
+      var ctl = new AbortController();
+      var tm = setTimeout(function(){ ctl.abort(); }, 5000);
+      var res = await fetch(TURN_API_URL, { signal: ctl.signal });
+      clearTimeout(tm);
+      if (!res.ok) throw new Error('http ' + res.status);
+      var js = await res.json();
+      if (Array.isArray(js) && js.length) { list = STUN_SERVERS.concat(js); turnState = 'api'; }
+      else turnState = 'api-empty';
+    } catch(e){ console.warn('TURN fetch failed', e); turnState = 'api-failed'; }
+  }
+  if (turnState !== 'api-failed') { iceCache = list; iceCacheAt = Date.now(); }
+  return list;
+}
 
 var BEAT_EVERY = 4000;        // ارسال ضربان
 var GHOST_AFTER = 20000;      // حذف کسی که ضربانش قطع شده
 var MISSING_AFTER = 20000;    // اگر کسی را بقیه دارند و من ندارم، بعد از این مدت اتصال مجدد
 var REJOIN_COOLDOWN = 45000;  // حداقل فاصله بین دو اتصال مجدد خودکار
 var MAX_AUTO_REJOIN = 3;      // حداکثر دفعات اتصال مجدد خودکار
+var ANNOUNCE_EVERY = 5000;    // اعلام روم در لابی
+var ROOM_TTL = 16000;         // اگر اعلام روم تازه نشد از لیست می‌افتد
 
 var $ = function(id){ return document.getElementById(id); };
+
+/* ===== ابزارهای کوچک ===== */
+function cyrb53(str, seed){
+  var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (var i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+// شناسه‌ی عمومی روم از روی کد (خود کد در لیست دیده نمی‌شود)
+function codeKey(code){
+  var s = 'cra-room-salt|' + code;
+  return 'u' + cyrb53(s, 1).toString(36) + cyrb53(s, 2).toString(36);
+}
+function clampInt(v, lo, hi){
+  var n = parseInt(v, 10);
+  if (isNaN(n)) n = lo;
+  return Math.max(lo, Math.min(hi, n));
+}
+function normCode(s){ return String(s || '').trim().toLowerCase(); }
 
 /* ===== حالت آنلاین: Trystero (WebRTC بدون سرور) ===== */
 async function onlineTransport(roomId, stream){
@@ -155,7 +280,8 @@ async function onlineTransport(roomId, stream){
     import(TRYSTERO_URL),
     new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 12000); })
   ]);
-  var room = mod.joinRoom({ appId: APP_ID, rtcConfig: { iceServers: ICE_SERVERS } }, roomId);
+  var ice = await getIceServers();
+  var room = mod.joinRoom({ appId: APP_ID, rtcConfig: { iceServers: ice } }, roomId);
   var H = { join: [], leave: [], stream: [] };
   room.onPeerJoin(function(id){
     if (stream) { try { room.addStream(stream, id); } catch(e){ console.warn(e); } }
@@ -165,6 +291,14 @@ async function onlineTransport(roomId, stream){
   room.onPeerStream(function(s, id){ H.stream.forEach(function(f){ f(s, id); }); });
   return {
     id: mod.selfId,
+    peers: function(){ try { return typeof room.getPeers === 'function' ? room.getPeers() : {}; } catch(e){ return {}; } },
+    relays: function(){
+      try {
+        if (typeof mod.getRelaySockets !== 'function') return null;
+        var so = mod.getRelaySockets(), urls = Object.keys(so);
+        return { open: urls.filter(function(u){ return so[u] && so[u].readyState === 1; }).length, total: urls.length };
+      } catch(e){ return null; }
+    },
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
@@ -175,7 +309,7 @@ async function onlineTransport(roomId, stream){
 }
 
 /* ===== حالت تست محلی: BroadcastChannel به‌عنوان سیگنال + WebRTC واقعی ===== */
-function localTransport(roomId, stream){
+function localTransport(roomId, stream, dataOnly){
   var me = Math.random().toString(36).slice(2, 10);
   var bc = new BroadcastChannel('cra-test-' + roomId);
   var pcs = new Map(), known = new Set();
@@ -222,12 +356,12 @@ function localTransport(roomId, stream){
     if (m.t === 'hello') {
       var isNew = addKnown(m.from);
       if (!m.reply) post({ t: 'hello', from: me, to: m.from, reply: true });
-      if (isNew && me < m.from) initiate(m.from).catch(function(e){ console.warn(e); });
+      if (isNew && !dataOnly && me < m.from) initiate(m.from).catch(function(e){ console.warn(e); });
     } else if (m.t === 'bye') {
       drop(m.from);
     } else if (m.t === 'act') {
       (A[m.name] || []).forEach(function(f){ f(m.data, m.from); });
-    } else if (m.t === 'sig') {
+    } else if (m.t === 'sig' && !dataOnly) {
       var pc = pcs.get(m.from);
       if (m.d && m.d.type === 'offer') {
         if (pc) { try { pc.close(); } catch(e){} }
@@ -255,6 +389,8 @@ function localTransport(roomId, stream){
   window.addEventListener('pagehide', function(){ post({ t: 'bye', from: me }); });
   return {
     id: me,
+    peers: function(){ var o = {}; pcs.forEach(function(pc, id){ o[id] = pc; }); return o; },
+    relays: function(){ return null; },
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
@@ -276,17 +412,256 @@ function localTransport(roomId, stream){
 }
 
 /* ===== وضعیت برنامه ===== */
-var transport = null, localStream = null, myName = '', muted = true, ac = null;
-var testMode = false, roomId = '';
+var testMode = false, myName = '', ac = null;
+
+// روم
+var transport = null, localStream = null, muted = true, inRoom = false, entering = false, roomCfg = null;
 var members = new Map();               // key -> {name, muted, el}
 var meters = new Map();                // key -> {an, buf}
 var audioEls = new Map();              // peerId -> <audio>
 var lastSeen = new Map();              // peerId -> زمان آخرین ضربان
-var rosters = new Map();               // peerId -> {ids, t} لیست کسانی که او به آنها وصل است
+var rosters = new Map();               // peerId -> {ids, t}
 var missingSince = new Map();          // peerId -> از کی بقیه او را دارند و من ندارم
-var sendHello, sendState, sendChat, sendBeat;
+var sendHello = null, sendState = null, sendChat = null, sendBeat = null;
 var rejoining = false, lastRejoin = 0, rejoinCount = 0, hiddenAt = 0, timersOn = false;
+var aloneSince = 0, enteredAt = 0, hintShown = false;
 
+// لابی
+var lobbyT = null, sendAnn = null, lobbyPeers = new Set(), lobbyStarting = false, annSeq = 0;
+var table = new Map();                 // origin|rid -> اعلام روم
+var pendingJoin = null;
+
+function makeTransport(rid, stream, dataOnly){
+  return testMode ? Promise.resolve(localTransport(rid, stream, dataOnly)) : onlineTransport(rid, stream);
+}
+
+function showScreen(name){
+  $('login').classList.toggle('hidden', name !== 'login');
+  $('lobby').classList.toggle('hidden', name !== 'lobby');
+  $('room').classList.toggle('hidden', name !== 'room');
+}
+function currentScreen(){
+  if (!$('room').classList.contains('hidden')) return 'room';
+  if (!$('lobby').classList.contains('hidden')) return 'lobby';
+  return 'login';
+}
+
+/* =====================================================
+   لابی: اعلام و لیست روم‌ها
+   ===================================================== */
+function lobbyWanted(){ return !(inRoom && roomCfg && roomCfg.perm); }
+
+function setLobbyStatus(text){
+  var n = $('lobbyStatus');
+  if (text) { n.textContent = text; n.classList.remove('hidden'); }
+  else n.classList.add('hidden');
+}
+function updateLobbyCount(){
+  $('lobbyCount').textContent = 'آنلاین: ' + (lobbyT ? lobbyPeers.size + 1 : 1);
+}
+
+function pubEntry(e){
+  return { rid: e.rid, origin: e.origin, seq: e.seq, name: e.name, by: e.by, max: e.max, count: e.count };
+}
+function snapshot(){
+  var now = Date.now(), out = [];
+  table.forEach(function(e){ if (now - e.seen < ROOM_TTL) out.push(pubEntry(e)); });
+  return out.slice(0, 20);
+}
+function lobbyEntries(){
+  var now = Date.now(), byRid = new Map();
+  table.forEach(function(e, k){
+    if (now - e.seen > ROOM_TTL) { table.delete(k); return; }
+    var g = byRid.get(e.rid);
+    if (!g) byRid.set(e.rid, { rid: e.rid, name: e.name, max: e.max, count: e.count, by: e.by, seen: e.seen });
+    else {
+      if (e.count > g.count) g.count = e.count;
+      if (e.seen > g.seen) { g.name = e.name; g.max = e.max; g.by = e.by; }
+    }
+  });
+  return Array.from(byRid.values());
+}
+
+function ingest(data){
+  if (!data || !Array.isArray(data.list)) return;
+  var fwd = [], now = Date.now();
+  data.list.slice(0, 20).forEach(function(e){
+    if (!e || typeof e.rid !== 'string' || typeof e.origin !== 'string' || typeof e.seq !== 'number') return;
+    if (e.rid === 'cra') return;
+    if (lobbyT && e.origin === lobbyT.id) return;
+    var ent = {
+      rid: e.rid.slice(0, 40), origin: e.origin.slice(0, 40), seq: e.seq,
+      name: String(e.name || '').slice(0, 24), by: String(e.by || '').slice(0, 20),
+      max: clampInt(e.max, 2, CLASS_MAX), count: clampInt(e.count, 0, 200)
+    };
+    if (!ent.name) return;
+    var key = ent.origin + '|' + ent.rid, old = table.get(key);
+    if (old && ent.seq <= old.seq) return;
+    ent.seen = now;
+    table.set(key, ent);
+    fwd.push(pubEntry(ent));
+  });
+  if (fwd.length) {
+    if (sendAnn) { try { sendAnn({ list: fwd }); } catch(e){} }
+    renderLobby();
+  }
+}
+
+function announceMine(){
+  if (!lobbyT || !sendAnn || !inRoom || !roomCfg || roomCfg.perm) return;
+  var ent = { rid: roomCfg.rid, origin: lobbyT.id, seq: ++annSeq, name: roomCfg.name, by: roomCfg.by, max: roomCfg.max, count: members.size };
+  try { sendAnn({ list: [ent] }); } catch(e){}
+}
+
+async function startLobby(){
+  if (lobbyT || lobbyStarting || !lobbyWanted()) return;
+  lobbyStarting = true;
+  setLobbyStatus('در حال اتصال به لابی...');
+  try {
+    var t = await makeTransport(LOBBY_ROOM, null, true);
+    if (!lobbyWanted() || lobbyT) { t.leave(); lobbyStarting = false; return; }
+    lobbyT = t;
+    lobbyPeers = new Set();
+    var a = t.action('rooms');
+    sendAnn = a[0];
+    a[1](function(data){ ingest(data); });
+    t.onJoin(function(id){
+      lobbyPeers.add(id);
+      updateLobbyCount();
+      var s = snapshot();
+      if (s.length && sendAnn) { try { sendAnn({ list: s }, id); } catch(e){} }
+    });
+    t.onLeave(function(id){ lobbyPeers.delete(id); updateLobbyCount(); });
+    t.start();
+    setLobbyStatus('');
+    updateLobbyCount();
+    announceMine();
+  } catch(e){
+    console.warn(e);
+    setLobbyStatus('اتصال به لابی برقرار نشد، پس لیست روم‌ها کامل نیست. «تازه‌سازی» را بزن. ورود به کلاس CRA همچنان ممکن است.');
+  }
+  lobbyStarting = false;
+}
+function leaveLobby(){
+  if (lobbyT) { try { lobbyT.leave(); } catch(e){} }
+  lobbyT = null; sendAnn = null; lobbyPeers = new Set(); table.clear();
+  updateLobbyCount();
+}
+function refreshLobby(){
+  leaveLobby();
+  renderLobby();
+  startLobby();
+}
+
+function renderLobby(){
+  var box = $('roomList');
+  box.innerHTML = '';
+  var items = [{ rid: 'cra', name: CLASS_CFG.name, max: CLASS_MAX, count: null, by: '', perm: true }]
+    .concat(lobbyEntries().filter(function(r){ return r.rid !== 'cra'; }));
+  items.forEach(function(r){
+    var card = document.createElement('div');
+    card.className = 'rcard';
+    var info = document.createElement('div');
+    info.className = 'rinfo';
+    var nm = document.createElement('div');
+    nm.className = 'rname';
+    nm.textContent = (r.perm ? '📌 ' : '🔒 ') + r.name;
+    var meta = document.createElement('div');
+    meta.className = 'rmeta';
+    meta.textContent = r.perm
+      ? 'همیشه باز · ظرفیت ' + r.max + ' نفر'
+      : '👤 ' + r.count + ' / ' + r.max + (r.by ? ' · ساخته‌شده توسط ' + r.by : '');
+    info.appendChild(nm); info.appendChild(meta);
+    var go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'rgo';
+    var full = !r.perm && r.count >= r.max;
+    go.textContent = full ? 'پر' : 'ورود';
+    go.disabled = full;
+    go.addEventListener('click', function(){ openJoin(r); });
+    card.appendChild(info); card.appendChild(go);
+    box.appendChild(card);
+  });
+  if (items.length === 1) {
+    var em = document.createElement('div');
+    em.className = 'empty';
+    em.textContent = 'روم دیگری فعال نیست. می‌توانی با «ساخت روم» یکی بسازی.';
+    box.appendChild(em);
+  }
+}
+
+/* ===== پنجره‌ها ===== */
+function openModal(id){ $(id).classList.remove('hidden'); }
+function closeModals(){
+  $('createModal').classList.add('hidden');
+  $('joinModal').classList.add('hidden');
+  $('diagModal').classList.add('hidden');
+  pendingJoin = null;
+}
+
+function openCreate(){
+  $('cErr').textContent = '';
+  $('cName').value = '';
+  $('cCode').value = '';
+  $('cMax').value = '8';
+  $('cGo').disabled = false;
+  openModal('createModal');
+  $('cName').focus();
+}
+async function submitCreate(){
+  var err = $('cErr');
+  err.textContent = '';
+  var name = $('cName').value.trim().slice(0, 24);
+  var code = normCode($('cCode').value);
+  var maxRaw = parseInt($('cMax').value, 10);
+  if (!name) { err.textContent = 'اسم روم را وارد کن.'; return; }
+  if (code.length < 3 || code.length > 20) { err.textContent = 'کد روم باید بین ۳ تا ۲۰ حرف باشد.'; return; }
+  if (code === ROOM_CODE) { err.textContent = 'این کد رزرو شده است. کد دیگری انتخاب کن.'; return; }
+  if (isNaN(maxRaw) || maxRaw < 2 || maxRaw > CLASS_MAX) { err.textContent = 'حداکثر نفرات باید عددی بین ۲ تا ' + CLASS_MAX + ' باشد.'; return; }
+  var rid = codeKey(code);
+  var exists = lobbyEntries().some(function(r){ return r.rid === rid; });
+  if (exists) { err.textContent = 'این کد الان برای روم دیگری استفاده می‌شود. کد دیگری انتخاب کن.'; return; }
+  $('cGo').disabled = true;
+  var res = await enterRoom({ roomId: 'cr-' + rid, rid: rid, name: name, max: maxRaw, code: code, perm: false, by: myName });
+  if (res.ok) closeModals();
+  else { err.textContent = res.error; $('cGo').disabled = false; }
+}
+
+function openJoin(r){
+  pendingJoin = r;
+  $('jErr').textContent = '';
+  $('jCode').value = '';
+  $('jTitle').textContent = r.name;
+  $('jSub').textContent = 'کد روم را وارد کن.';
+  $('jGo').disabled = false;
+  openModal('joinModal');
+  $('jCode').focus();
+}
+async function submitJoin(){
+  var r = pendingJoin;
+  if (!r) return;
+  var err = $('jErr');
+  err.textContent = '';
+  var code = normCode($('jCode').value);
+  if (!code) { err.textContent = 'کد را وارد کن.'; return; }
+  var ok = r.perm ? (code === ROOM_CODE) : (codeKey(code) === r.rid);
+  if (!ok) { err.textContent = 'کد اشتباه است.'; return; }
+  if (!r.perm) {
+    var cur = lobbyEntries().filter(function(x){ return x.rid === r.rid; })[0];
+    if (!cur) { err.textContent = 'این روم دیگر فعال نیست.'; return; }
+    if (cur.count >= cur.max) { err.textContent = 'روم پر است.'; return; }
+    r = cur;
+  }
+  $('jGo').disabled = true;
+  var cfg = r.perm ? CLASS_CFG : { roomId: 'cr-' + r.rid, rid: r.rid, name: r.name, max: r.max, code: code, perm: false, by: r.by };
+  var res = await enterRoom(cfg);
+  if (res.ok) closeModals();
+  else { err.textContent = res.error; $('jGo').disabled = false; }
+}
+
+/* =====================================================
+   روم: رندر، صدا، اعضا
+   ===================================================== */
 function showNotice(text){
   var n = $('notice');
   n.textContent = text;
@@ -294,7 +669,6 @@ function showNotice(text){
 }
 function hideNotice(){ $('notice').classList.add('hidden'); }
 
-/* ===== رندر ===== */
 function render(){
   var box = $('members');
   box.innerHTML = '';
@@ -314,9 +688,10 @@ function render(){
     box.appendChild(el);
     m.el = el;
   });
+  var max = roomCfg ? roomCfg.max : CLASS_MAX;
   var c = $('count');
-  c.textContent = members.size + ' / ' + MAX;
-  c.classList.toggle('warn', members.size > MAX);
+  c.textContent = members.size + ' / ' + max;
+  c.classList.toggle('warn', members.size > max);
 }
 
 function addMsg(name, text, mine, sys){
@@ -333,7 +708,6 @@ function addMsg(name, text, mine, sys){
   box.scrollTop = box.scrollHeight;
 }
 
-/* ===== تشخیص صحبت کردن ===== */
 function watch(stream, key){
   try {
     if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -346,6 +720,7 @@ function watch(stream, key){
   } catch(e){ console.warn(e); }
 }
 setInterval(function(){
+  if (!inRoom) return;
   meters.forEach(function(mt, key){
     var m = members.get(key);
     if (!m || !m.el) return;
@@ -357,11 +732,11 @@ setInterval(function(){
   });
 }, 120);
 
-/* ===== میکروفون ===== */
 function updateMicBtn(){
   var b = $('micBtn');
   if (!localStream) {
     b.disabled = true;
+    b.classList.remove('live');
     b.textContent = '🚫 میکروفون در دسترس نیست (فقط شنونده)';
     return;
   }
@@ -384,7 +759,6 @@ function setMuted(v){
   if (sendState) sendState({ muted: v });
 }
 
-/* ===== مدیریت افراد ===== */
 function removePeer(id, silent){
   var m = members.get(id);
   if (!m) return;
@@ -405,11 +779,6 @@ function liveIds(){
     if (now - (lastSeen.get(id) || 0) < 12000) out.push(id);
   });
   return out;
-}
-
-/* ===== اتصال و ثبت رویدادها ===== */
-async function makeTransport(){
-  return testMode ? localTransport(roomId, localStream) : await onlineTransport(roomId, localStream);
 }
 
 function wire(t){
@@ -455,7 +824,8 @@ function wire(t){
     if (!members.has(id)) members.set(id, { name: 'ناشناس', muted: true, el: null });
     lastSeen.set(id, Date.now());
     render();
-    sendHello({ name: myName, muted: muted }, id);
+    if (hintShown) { hintShown = false; hideNotice(); }
+    if (sendHello) sendHello({ name: myName, muted: muted }, id);
     addMsg('', 'یک نفر وارد شد', false, true);
   });
   t.onLeave(function(id){ removePeer(id, false); });
@@ -475,9 +845,9 @@ function wire(t){
   });
 }
 
-/* ===== اتصال مجدد ===== */
+/* ===== اتصال مجدد داخل روم ===== */
 async function rejoin(manual){
-  if (rejoining || !transport) return;
+  if (rejoining || !transport || !inRoom) return;
   var now = Date.now();
   if (!manual) {
     if (now - lastRejoin < REJOIN_COOLDOWN) return;
@@ -489,35 +859,37 @@ async function rejoin(manual){
   }
   rejoining = true;
   lastRejoin = now;
+  aloneSince = 0; enteredAt = now; hintShown = false;
+  var cfgAtStart = roomCfg;
   addMsg('', 'در حال اتصال مجدد...', false, true);
   try { transport.leave(); } catch(e){}
   Array.from(members.keys()).forEach(function(id){ if (id !== 'me') removePeer(id, true); });
   rosters.clear();
   missingSince.clear();
   try {
-    transport = await makeTransport();
-    wire(transport);
-    transport.start();
+    var t = await makeTransport(cfgAtStart.roomId, localStream, false);
+    if (!inRoom || roomCfg !== cfgAtStart) { t.leave(); rejoining = false; return; }
+    transport = t;
+    wire(t);
+    t.start();
     hideNotice();
     addMsg('', 'اتصال مجدد انجام شد.', false, true);
   } catch(e){
     console.warn(e);
-    showNotice('اتصال مجدد ناموفق بود. اینترنت را بررسی کن و دوباره «اتصال مجدد» را بزن.');
+    if (inRoom) showNotice('اتصال مجدد ناموفق بود. اینترنت را بررسی کن و دوباره «اتصال مجدد» را بزن.');
   }
   rejoining = false;
 }
 
 function housekeeping(){
-  if (!transport || rejoining) return;
+  if (!inRoom || !transport || rejoining) return;
   var now = Date.now();
 
-  // حذف کسانی که ضربانشان قطع شده (مثلاً برنامه را بسته‌اند)
   Array.from(members.keys()).forEach(function(id){
     if (id === 'me') return;
     if (now - (lastSeen.get(id) || 0) > GHOST_AFTER) removePeer(id, false);
   });
 
-  // پیدا کردن کسانی که بقیه دارند ولی من ندارم
   var myId = transport.id;
   var missing = {};
   rosters.forEach(function(r){
@@ -532,6 +904,18 @@ function housekeeping(){
     if (!missingSince.has(x)) missingSince.set(x, now);
     else if (now - missingSince.get(x) > MISSING_AFTER) needRejoin = true;
   });
+  // تنها هستم ولی لابی می‌گوید دیگران داخل این روم هستند
+  if (members.size === 1 && roomCfg && !roomCfg.perm) {
+    var others = lobbyEntries().filter(function(r){ return r.rid === roomCfg.rid; })[0];
+    if (others && others.count >= 1) {
+      if (!aloneSince) aloneSince = now;
+      else if (now - aloneSince > 15000) needRejoin = true;
+    } else aloneSince = 0;
+  } else aloneSince = 0;
+  if (members.size === 1 && now - enteredAt > 25000 && $('notice').classList.contains('hidden')) {
+    showNotice('فعلاً کسی به تو وصل نیست. اگر کسی داخل روم است، «اتصال مجدد» و بعد «تست شبکه» را بزن.');
+    hintShown = true;
+  }
   if (needRejoin) rejoin(false);
 }
 
@@ -539,39 +923,39 @@ function startTimers(){
   if (timersOn) return;
   timersOn = true;
   setInterval(function(){
-    if (!sendBeat || rejoining) return;
+    if (!inRoom || !sendBeat || rejoining) return;
     try { sendBeat({ ids: liveIds(), name: myName, muted: muted }); } catch(e){}
   }, BEAT_EVERY);
   setInterval(housekeeping, 3000);
+  setInterval(announceMine, ANNOUNCE_EVERY);
+  setInterval(function(){ if (currentScreen() === 'lobby') renderLobby(); }, 3000);
   document.addEventListener('visibilitychange', function(){
     if (document.hidden) { hiddenAt = Date.now(); return; }
+    var long = hiddenAt && Date.now() - hiddenAt > 15000;
+    hiddenAt = 0;
     audioEls.forEach(function(a){ var p = a.play(); if (p && p.catch) p.catch(function(){}); });
     if (ac && ac.state === 'suspended') ac.resume();
-    if (hiddenAt && Date.now() - hiddenAt > 15000) rejoin(true);
-    hiddenAt = 0;
+    if (long) {
+      if (inRoom) rejoin(true);
+      if (lobbyWanted() && currentScreen() !== 'login') refreshLobby();
+    }
   });
   window.addEventListener('pagehide', function(e){
-    if (!testMode && transport && !e.persisted) { try { transport.leave(); } catch(err){} }
+    if (e.persisted || testMode) return;
+    try { if (transport) transport.leave(); } catch(err){}
+    try { if (lobbyT) lobbyT.leave(); } catch(err){}
   });
 }
 
-/* ===== ورود ===== */
-async function join(){
-  var err = $('loginErr');
-  err.textContent = '';
-  var name = $('nameIn').value.trim().slice(0, 20);
-  var code = $('codeIn').value.trim().toLowerCase();
-  var test = $('testIn').checked;
-  if (!name) { err.textContent = 'اسمت را وارد کن.'; return; }
-  if (code !== ROOM_CODE) { err.textContent = 'کد اتاق اشتباه است.'; return; }
-  var btn = $('joinBtn');
-  btn.disabled = true;
-  btn.textContent = 'در حال ورود...';
-  myName = name;
-  testMode = test;
-  roomId = 'cra-' + ROOM_CODE;
+/* =====================================================
+   ورود به روم / خروج
+   ===================================================== */
+async function enterRoom(cfg){
+  if (inRoom || entering) return { ok: false, error: 'در حال ورود به روم دیگری هستی.' };
+  entering = true;
 
   var micOk = true, micErr = '';
+  muted = true;
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -583,37 +967,68 @@ async function join(){
     localStream = null;
   }
 
+  var t;
   try {
-    transport = await makeTransport();
+    t = await makeTransport(cfg.roomId, localStream, false);
   } catch(e){
     console.warn(e);
-    if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
+    if (localStream) localStream.getTracks().forEach(function(tr){ tr.stop(); });
     localStream = null;
-    err.textContent = test ? 'ساخت حالت تست ممکن نشد.' : 'اتصال آنلاین برقرار نشد. اینترنت را بررسی کن (یا حالت تست محلی را روشن کن).';
-    btn.disabled = false;
-    btn.textContent = 'ورود';
-    return;
+    muted = true;
+    entering = false;
+    return { ok: false, error: testMode ? 'ساخت حالت تست ممکن نشد.' : 'اتصال آنلاین برقرار نشد. اینترنت را بررسی کن.' };
   }
 
+  transport = t;
+  roomCfg = cfg;
+  inRoom = true;
+  rejoining = false; rejoinCount = 0; lastRejoin = 0;
+  enteredAt = Date.now(); hintShown = false; aloneSince = 0;
+  members.clear(); meters.clear(); lastSeen.clear(); rosters.clear(); missingSince.clear();
   members.set('me', { name: myName, muted: muted, el: null });
-  wire(transport);
+  wire(t);
 
-  $('login').classList.add('hidden');
-  $('room').classList.remove('hidden');
-  $('modeTag').textContent = test ? 'حالت تست' : 'آنلاین';
+  $('roomTitle').textContent = cfg.name;
+  $('modeTag').textContent = testMode ? 'حالت تست' : 'آنلاین';
+  var ct = $('codeTag');
+  if (cfg.perm) ct.classList.add('hidden');
+  else { ct.textContent = 'کد: ' + cfg.code; ct.classList.remove('hidden'); }
+  $('msgs').innerHTML = '';
+  hideNotice();
+  showScreen('room');
   render();
   if (localStream) watch(localStream, 'me');
   updateMicBtn();
   if (!micOk) showNotice('[' + micErr + '] ' + 'به میکروفون دسترسی نداری (اجازه نداده‌ای یا مرورگر اجازه نمی‌دهد). فقط می‌توانی بشنوی و چت کنی.');
-  addMsg('', (localStream ? 'وارد کلاس شدی. میکروفونت روشن است.' : 'وارد کلاس شدی.'), false, true);
-  transport.start();
+  addMsg('', (localStream ? 'وارد «' + cfg.name + '» شدی. میکروفونت روشن است.' : 'وارد «' + cfg.name + '» شدی.'), false, true);
+  t.start();
+
+  if (cfg.perm) leaveLobby();
+  else announceMine();
   startTimers();
+  entering = false;
+  return { ok: true };
 }
 
-function leave(){
+function leaveRoom(){
+  if (!inRoom) return;
+  inRoom = false;
   try { if (transport) transport.leave(); } catch(e){}
+  transport = null;
   if (localStream) localStream.getTracks().forEach(function(t){ t.stop(); });
-  location.reload();
+  localStream = null;
+  members.clear(); meters.clear(); lastSeen.clear(); rosters.clear(); missingSince.clear();
+  audioEls.forEach(function(a){ a.srcObject = null; a.remove(); });
+  audioEls.clear();
+  sendHello = sendState = sendChat = sendBeat = null;
+  muted = true; rejoining = false; rejoinCount = 0; lastRejoin = 0;
+  $('msgs').innerHTML = '';
+  $('members').innerHTML = '';
+  hideNotice();
+  roomCfg = null;
+  showScreen('lobby');
+  renderLobby();
+  if (!lobbyT) startLobby();
 }
 
 function sendMessage(){
@@ -625,15 +1040,109 @@ function sendMessage(){
   inp.value = '';
 }
 
+/* ===== تست شبکه ===== */
+function gatherTypes(ice){
+  return new Promise(function(resolve){
+    var seen = { host: 0, srflx: 0, relay: 0 }, done = false, pc;
+    try { pc = new RTCPeerConnection({ iceServers: ice }); } catch(e){ resolve(seen); return; }
+    function fin(){ if (done) return; done = true; try { pc.close(); } catch(e){} resolve(seen); }
+    pc.onicecandidate = function(e){
+      if (!e.candidate) { fin(); return; }
+      var m = / typ (\w+)/.exec(e.candidate.candidate);
+      if (m && seen[m[1]] !== undefined) seen[m[1]]++;
+    };
+    pc.createDataChannel('t');
+    pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).catch(fin);
+    setTimeout(fin, 7000);
+  });
+}
+async function pairInfo(pc){
+  try {
+    var stats = await pc.getStats(), byId = {}, sel = null;
+    stats.forEach(function(r){ byId[r.id] = r; });
+    stats.forEach(function(r){ if (r.type === 'transport' && r.selectedCandidatePairId) sel = byId[r.selectedCandidatePairId]; });
+    if (!sel) stats.forEach(function(r){ if (r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) sel = r; });
+    if (!sel) return 'بدون مسیر انتخاب‌شده';
+    var l = byId[sel.localCandidateId], rm = byId[sel.remoteCandidateId];
+    return (l ? l.candidateType : '?') + ' / ' + (rm ? rm.candidateType : '?');
+  } catch(e){ return '?'; }
+}
+async function runDiag(){
+  var out = $('diagOut');
+  out.textContent = 'در حال تست (حدود ۷ ثانیه)...';
+  var L = [];
+  L.push('حالت: ' + (testMode ? 'تست محلی' : 'آنلاین'));
+  if (testMode) { L.push('در حالت تست محلی تست شبکه معنی ندارد.'); out.textContent = L.join('\n'); return; }
+  var ice = await getIceServers();
+  var names = { unset: 'تنظیم نشده', 'static': 'ثابت', api: 'از API گرفته شد', 'api-empty': 'API جواب خالی داد', 'api-failed': 'گرفتن از API ناموفق بود' };
+  L.push('تنظیم TURN: ' + (names[turnState] || turnState));
+  var ty = await gatherTypes(ice);
+  L.push('STUN: ' + (ty.srflx ? 'کار می‌کند ✅' : 'جواب نداد ❌'));
+  L.push('TURN: ' + (ty.relay ? 'کار می‌کند ✅' : (turnState === 'unset' ? 'تنظیم نشده ❌' : 'جواب نداد ❌')));
+  function relayLine(t, label){
+    var r = t && t.relays ? t.relays() : null;
+    if (r) L.push(label + ': ' + r.open + ' از ' + r.total + ' سرور باز است' + (r.open === 0 ? ' ❌' : ''));
+  }
+  relayLine(lobbyT, 'سیگنال لابی');
+  if (inRoom && transport) {
+    relayLine(transport, 'سیگنال روم');
+    var peers = transport.peers ? transport.peers() : {};
+    var ids = Object.keys(peers);
+    L.push('اتصال‌های این روم: ' + ids.length + ' · افراد دیده‌شده در لیست: ' + (members.size - 1));
+    L.push('کسانی که بقیه دارند ولی من ندارم: ' + missingSince.size);
+    for (var i = 0; i < ids.length; i++) {
+      var pc = peers[ids[i]], m = members.get(ids[i]);
+      var pi = await pairInfo(pc);
+      L.push('• ' + (m ? m.name : 'ناشناس') + ' | ' + pc.connectionState + ' / ' + pc.iceConnectionState + ' | ' + pi);
+    }
+  }
+  out.textContent = L.join('\n');
+}
+function openDiag(){
+  openModal('diagModal');
+  runDiag();
+}
+
+/* ===== ورود به لابی ===== */
+function login(){
+  var err = $('loginErr');
+  err.textContent = '';
+  var name = $('nameIn').value.trim().slice(0, 20);
+  if (!name) { err.textContent = 'اسمت را وارد کن.'; return; }
+  myName = name;
+  testMode = $('testIn').checked;
+  try { localStorage.setItem('cra-name', name); } catch(e){}
+  $('lobbyHello').textContent = 'سلام ' + name;
+  showScreen('lobby');
+  renderLobby();
+  startTimers();
+  startLobby();
+}
+
 /* ===== رویدادها ===== */
-$('joinBtn').addEventListener('click', join);
-$('codeIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') join(); });
-$('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('codeIn').focus(); });
-$('leaveBtn').addEventListener('click', leave);
+$('joinBtn').addEventListener('click', login);
+$('nameIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') login(); });
+$('newRoomBtn').addEventListener('click', openCreate);
+$('refreshBtn').addEventListener('click', refreshLobby);
+$('cGo').addEventListener('click', submitCreate);
+$('cCancel').addEventListener('click', closeModals);
+['cName', 'cCode', 'cMax'].forEach(function(id){
+  $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') submitCreate(); });
+});
+$('jGo').addEventListener('click', submitJoin);
+$('jCancel').addEventListener('click', closeModals);
+$('jCode').addEventListener('keydown', function(e){ if (e.key === 'Enter') submitJoin(); });
+$('leaveBtn').addEventListener('click', leaveRoom);
 $('reconBtn').addEventListener('click', function(){ rejoin(true); });
+$('diagBtn').addEventListener('click', openDiag);
+$('diagBtn2').addEventListener('click', openDiag);
+$('diagRun').addEventListener('click', runDiag);
+$('diagClose').addEventListener('click', closeModals);
 $('micBtn').addEventListener('click', function(){ setMuted(!muted); });
 $('chatBtn').addEventListener('click', sendMessage);
 $('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMessage(); });
+
+try { var saved = localStorage.getItem('cra-name'); if (saved) $('nameIn').value = saved; } catch(e){}
 
 })();
 </script>
