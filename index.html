@@ -129,7 +129,7 @@ select{width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);b
     <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
     <button id="joinBtn" class="btn">ورود به لابی</button>
     <div id="loginErr" class="err" role="alert"></div>
-    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۵</div>
+    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۶</div>
   </div>
 </div>
 
@@ -235,7 +235,7 @@ var CLASS_CFG = { roomId: 'cra-' + ROOM_CODE, rid: 'cra', name: 'کلاس CRA', 
 // TURN رایگان فقط با ثبت‌نام گرفته می‌شود. یکی از این دو را پر کن:
 var TURN_API_URL = '';   // مثال: 'https://APPNAME.metered.live/api/v1/turn/credentials?apiKey=KEY'
 var TURN_STATIC = [{
-  urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'],
+  urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp', 'turn:free.expressturn.com:80?transport=tcp', 'turn:free.expressturn.com:443?transport=tcp', 'turns:free.expressturn.com:443?transport=tcp'],
   username: '000000002112823795',
   credential: 'mSwiz15qyxVJ4U0AByfakvp3yjI='
 }];
@@ -1161,7 +1161,7 @@ function sendMessage(){
 /* ===== تست شبکه ===== */
 function gatherTypes(ice){
   return new Promise(function(resolve){
-    var seen = { host: 0, srflx: 0, relay: 0 }, done = false, pc;
+    var seen = { host: 0, srflx: 0, relay: 0, errs: [] }, done = false, pc;
     try { pc = new RTCPeerConnection({ iceServers: ice }); } catch(e){ resolve(seen); return; }
     function fin(){ if (done) return; done = true; try { pc.close(); } catch(e){} resolve(seen); }
     pc.onicecandidate = function(e){
@@ -1169,9 +1169,12 @@ function gatherTypes(ice){
       var m = / typ (\w+)/.exec(e.candidate.candidate);
       if (m && seen[m[1]] !== undefined) seen[m[1]]++;
     };
+    pc.addEventListener('icecandidateerror', function(e){
+      seen.errs.push({ url: String(e.url || ''), code: e.errorCode, text: String(e.errorText || '') });
+    });
     pc.createDataChannel('t');
     pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).catch(fin);
-    setTimeout(fin, 7000);
+    setTimeout(fin, 9000);
   });
 }
 async function pairInfo(pc){
@@ -1187,7 +1190,7 @@ async function pairInfo(pc){
 }
 async function runDiag(){
   var out = $('diagOut');
-  out.textContent = 'در حال تست (حدود ۷ ثانیه)...';
+  out.textContent = 'در حال تست (حدود ۹ ثانیه)...';
   var L = [];
   L.push('حالت: ' + (testMode ? 'تست محلی' : 'آنلاین'));
   L.push('روش اتصال: ' + strategy);
@@ -1198,6 +1201,10 @@ async function runDiag(){
   var ty = await gatherTypes(ice);
   L.push('STUN: ' + (ty.srflx ? 'کار می‌کند ✅' : 'جواب نداد ❌'));
   L.push('TURN: ' + (ty.relay ? 'کار می‌کند ✅' : (turnState === 'unset' ? 'تنظیم نشده ❌' : 'جواب نداد ❌')));
+  var te = (ty.errs || []).filter(function(x){ return /^turns?:/.test(x.url); });
+  te.slice(0, 6).forEach(function(x){ L.push('  ' + x.url.replace(/^turns?:/, '').slice(0, 44) + ' ← ' + x.code + ' ' + x.text.slice(0, 40)); });
+  if (te.some(function(x){ return x.code === 401 || x.code === 403; })) L.push('نام کاربری یا رمز TURN رد شد.');
+  else if (te.length && !ty.relay) L.push('به سرور TURN نرسیدیم (کد ۷۰۱): احتمالاً این اینترنت آن را می‌بندد.');
   function relayLine(t, label){
     var r = t && t.relays ? t.relays() : null;
     if (r) L.push(label + ': ' + r.open + ' از ' + r.total + ' سرور باز است' + (r.open === 0 ? ' ❌' : ''));
