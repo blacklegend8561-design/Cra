@@ -103,6 +103,7 @@ input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{borde
 #micBtn.live{background:var(--ok)}
 #micBtn:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed}
 .diag{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;line-height:1.8;max-height:50vh;overflow:auto;margin:0;font-family:inherit}
+select{width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;outline:none}
 </style>
 </head>
 <body>
@@ -114,17 +115,19 @@ input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{borde
     <p>اسمت را وارد کن تا وارد لابی شوی.</p>
     <label for="nameIn">اسم شما</label>
     <input id="nameIn" type="text" maxlength="20" autocomplete="off" placeholder="مثلاً علی">
+    <label for="stratIn">روش اتصال (همه‌ی افراد کلاس باید یکی را انتخاب کنند)</label>
+    <select id="stratIn"><option value="nostr">روش A (پیش‌فرض)</option><option value="mqtt">روش B</option><option value="torrent">روش C</option></select>
     <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
     <button id="joinBtn" class="btn">ورود به لابی</button>
     <div id="loginErr" class="err" role="alert"></div>
-    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن.</div>
+    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۳</div>
   </div>
 </div>
 
 <!-- لابی -->
 <div id="lobby" class="hidden">
   <div class="top">
-    <div class="tleft"><h2 id="lobbyHello">لابی</h2><span id="lobbyCount" class="badge">آنلاین: 1</span></div>
+    <div class="tleft"><h2 id="lobbyHello">لابی</h2><span id="lobbyCount" class="badge">آنلاین: 1</span><span id="connTagL" class="badge"></span></div>
     <div class="acts">
       <button id="diagBtn2" class="tbtn" type="button">تست شبکه</button>
       <button id="refreshBtn" class="tbtn" type="button">تازه‌سازی</button>
@@ -138,7 +141,7 @@ input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{borde
 <!-- روم -->
 <div id="room" class="hidden">
   <div class="top">
-    <div class="tleft"><h2 id="roomTitle">کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span><span id="codeTag" class="badge hidden"></span></div>
+    <div class="tleft"><h2 id="roomTitle">کلاس CRA</h2><span id="count" class="badge">1 / 32</span><span id="modeTag" class="badge"></span><span id="connTagR" class="badge"></span><span id="codeTag" class="badge hidden"></span></div>
     <div class="acts">
       <button id="diagBtn" class="tbtn" type="button">تست شبکه</button>
       <button id="reconBtn" class="tbtn" type="button">اتصال مجدد</button>
@@ -210,7 +213,12 @@ var ROOM_CODE = 'cra';                 // کد کلاس همیشگی
 var CLASS_MAX = 32;                    // ظرفیت کلاس
 var APP_ID = 'litox-cra-class/v2';     // شناسه برنامه برای اتصال آنلاین
 var LOBBY_ROOM = 'cra-lobby-v1';       // روم داده‌ی لابی (بدون صدا)
-var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm';
+var STRAT_URLS = {
+  nostr: 'https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm',
+  mqtt: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/mqtt@0.27.0/+esm',
+  torrent: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/torrent@0.27.0/+esm'
+};
+var strategy = 'nostr';                // روش پیدا کردن همدیگر (همه‌ی کلاس باید یکی باشد)
 
 var CLASS_CFG = { roomId: 'cra-' + ROOM_CODE, rid: 'cra', name: 'کلاس CRA', max: CLASS_MAX, code: ROOM_CODE, perm: true, by: '' };
 
@@ -278,7 +286,7 @@ function normCode(s){ return String(s || '').trim().toLowerCase(); }
 var leaving = {};   // روم‌هایی که در حال ترک شدن‌اند (قبل از ورود دوباره باید تمام شوند)
 async function onlineTransport(roomId, stream){
   var mod = await Promise.race([
-    import(TRYSTERO_URL),
+    import(STRAT_URLS[strategy] || STRAT_URLS.nostr),
     new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('library-timeout')); }, 15000); })
   ]);
   if (leaving[roomId]) { try { await leaving[roomId]; } catch(e){} }
@@ -472,6 +480,27 @@ var sendHello = null, sendState = null, sendChat = null, sendBeat = null;
 var rejoining = false, lastRejoin = 0, rejoinCount = 0, hiddenAt = 0, timersOn = false;
 var aloneSince = 0, enteredAt = 0, hintShown = false;
 var errLog = [];
+var lobbyStartedAt = 0, lobbyWarned = false;
+function connText(t){
+  if (testMode) return { text: 'تست محلی', bad: false };
+  if (!t) return { text: 'بدون اتصال', bad: true };
+  var r = t.relays ? t.relays() : null;
+  if (!r) return { text: 'سیگنال ؟', bad: false };
+  return { text: 'سیگنال ' + r.open + '/' + r.total, bad: r.open === 0 };
+}
+function updateConnTags(){
+  var cl = connText(lobbyT), cr = connText(transport);
+  var a = $('connTagL'), b = $('connTagR');
+  a.textContent = cl.text; a.classList.toggle('warn', cl.bad);
+  b.textContent = cr.text; b.classList.toggle('warn', cr.bad);
+  if (!testMode && lobbyT && lobbyStartedAt) {
+    var r = lobbyT.relays ? lobbyT.relays() : null;
+    if (r && r.open === 0 && Date.now() - lobbyStartedAt > 10000) {
+      setLobbyStatus('به هیچ سرور سیگنالی وصل نیستیم، پس لیست روم‌ها خالی می‌ماند. از صفحه‌ی ورود «روش B» را امتحان کن (همه باید یک روش را انتخاب کنند).');
+      lobbyWarned = true;
+    } else if (lobbyWarned && r && r.open > 0) { setLobbyStatus(''); lobbyWarned = false; }
+  }
+}
 function noteError(scope, err){
   var code = (err && err.code) ? err.code : String((err && err.message) || err);
   errLog.push(scope + ': ' + code);
@@ -579,6 +608,7 @@ async function startLobby(){
     var t = await makeTransport(LOBBY_ROOM, null, true);
     if (!lobbyWanted() || lobbyT) { t.leave(); lobbyStarting = false; return; }
     lobbyT = t;
+    lobbyStartedAt = Date.now();
     lobbyPeers = new Set();
     var a = t.action('rooms');
     sendAnn = a[0];
@@ -987,6 +1017,7 @@ function startTimers(){
     try { sendBeat({ ids: liveIds(), name: myName, muted: muted }); } catch(e){}
   }, BEAT_EVERY);
   setInterval(housekeeping, 3000);
+  setInterval(updateConnTags, 2000);
   setInterval(announceMine, ANNOUNCE_EVERY);
   setInterval(function(){ if (currentScreen() === 'lobby') renderLobby(); }, 3000);
   document.addEventListener('visibilitychange', function(){
@@ -1132,6 +1163,7 @@ async function runDiag(){
   out.textContent = 'در حال تست (حدود ۷ ثانیه)...';
   var L = [];
   L.push('حالت: ' + (testMode ? 'تست محلی' : 'آنلاین'));
+  L.push('روش اتصال: ' + strategy);
   if (testMode) { L.push('در حالت تست محلی تست شبکه معنی ندارد.'); out.textContent = L.join('\n'); return; }
   var ice = await getIceServers();
   var names = { unset: 'تنظیم نشده', 'static': 'ثابت', api: 'از API گرفته شد', 'api-empty': 'API جواب خالی داد', 'api-failed': 'گرفتن از API ناموفق بود' };
@@ -1173,6 +1205,8 @@ function login(){
   if (!name) { err.textContent = 'اسمت را وارد کن.'; return; }
   myName = name;
   testMode = $('testIn').checked;
+  strategy = STRAT_URLS[$('stratIn').value] ? $('stratIn').value : 'nostr';
+  try { localStorage.setItem('cra-strat', strategy); } catch(e){}
   try { localStorage.setItem('cra-name', name); } catch(e){}
   $('lobbyHello').textContent = 'سلام ' + name;
   showScreen('lobby');
@@ -1205,6 +1239,7 @@ $('chatBtn').addEventListener('click', sendMessage);
 $('chatIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') sendMessage(); });
 
 try { var saved = localStorage.getItem('cra-name'); if (saved) $('nameIn').value = saved; } catch(e){}
+try { var savedStrat = localStorage.getItem('cra-strat'); if (savedStrat && STRAT_URLS[savedStrat]) $('stratIn').value = savedStrat; } catch(e){}
 
 })();
 </script>
