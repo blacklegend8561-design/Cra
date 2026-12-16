@@ -208,9 +208,9 @@ input[type=text]:focus,input[type=password]:focus,input[type=number]:focus{borde
 /* ===== تنظیمات ===== */
 var ROOM_CODE = 'cra';                 // کد کلاس همیشگی
 var CLASS_MAX = 32;                    // ظرفیت کلاس
-var APP_ID = 'cra-class-voice-v1';     // شناسه برنامه برای اتصال آنلاین
+var APP_ID = 'litox-cra-class/v2';     // شناسه برنامه برای اتصال آنلاین
 var LOBBY_ROOM = 'cra-lobby-v1';       // روم داده‌ی لابی (بدون صدا)
-var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.20.0/+esm';
+var TRYSTERO_URL = 'https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm';
 
 var CLASS_CFG = { roomId: 'cra-' + ROOM_CODE, rid: 'cra', name: 'کلاس CRA', max: CLASS_MAX, code: ROOM_CODE, perm: true, by: '' };
 
@@ -274,24 +274,49 @@ function clampInt(v, lo, hi){
 }
 function normCode(s){ return String(s || '').trim().toLowerCase(); }
 
-/* ===== حالت آنلاین: Trystero (WebRTC بدون سرور) ===== */
+/* ===== حالت آنلاین: Trystero 0.27 (WebRTC بدون سرور) ===== */
+var leaving = {};   // روم‌هایی که در حال ترک شدن‌اند (قبل از ورود دوباره باید تمام شوند)
 async function onlineTransport(roomId, stream){
   var mod = await Promise.race([
     import(TRYSTERO_URL),
-    new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 12000); })
+    new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('library-timeout')); }, 15000); })
   ]);
+  if (leaving[roomId]) { try { await leaving[roomId]; } catch(e){} }
   var ice = await getIceServers();
   var room = mod.joinRoom({ appId: APP_ID, rtcConfig: { iceServers: ice } }, roomId);
-  var H = { join: [], leave: [], stream: [] };
-  room.onPeerJoin(function(id){
-    if (stream) { try { room.addStream(stream, id); } catch(e){ console.warn(e); } }
-    H.join.forEach(function(f){ f(id); });
-  });
-  room.onPeerLeave(function(id){ H.leave.forEach(function(f){ f(id); }); });
-  room.onPeerStream(function(s, id){ H.stream.forEach(function(f){ f(s, id); }); });
+  var H = { join: [], leave: [], stream: [], error: [] };
+  var started = false, queue = [];
+  function emit(kind, args){
+    if (!started) { queue.push([kind, args]); return; }
+    H[kind].forEach(function(f){ try { f.apply(null, args); } catch(e){ console.warn(e); } });
+  }
+  var self;
+  try {
+    room.onPeerJoin(function(ctx){
+      var id = ctx.peerId;
+      if (stream) {
+        try { Promise.resolve(room.addStream(stream, { target: id })).catch(function(e){ console.warn(e); }); } catch(e){ console.warn(e); }
+      }
+      emit('join', [id]);
+    });
+    room.onPeerLeave(function(ctx){ emit('leave', [ctx.peerId]); });
+    room.onPeerStream(function(s, ctx){ emit('stream', [s, ctx.peerId]); });
+    room.onError(function(err){ emit('error', [err]); });
+    self = await room.getSelf();
+  } catch(e){
+    try { await room.leave(); } catch(e2){}
+    throw e;
+  }
   return {
-    id: mod.selfId,
-    peers: function(){ try { return typeof room.getPeers === 'function' ? room.getPeers() : {}; } catch(e){ return {}; } },
+    id: self.peerId,
+    peers: function(){
+      var out = {};
+      try {
+        var ps = room.getPeers();
+        Object.keys(ps).forEach(function(id){ if (ps[id] && ps[id].connection) out[id] = ps[id].connection; });
+      } catch(e){}
+      return out;
+    },
     relays: function(){
       try {
         if (typeof mod.getRelaySockets !== 'function') return null;
@@ -302,9 +327,29 @@ async function onlineTransport(roomId, stream){
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
-    action: function(name){ var a = room.makeAction(name); return [a[0], a[1]]; },
-    start: function(){},
-    leave: function(){ try { room.leave(); } catch(e){} }
+    onError: function(f){ H.error.push(f); },
+    action: function(name){
+      var a = room.makeAction(name);
+      return [
+        function(data, to){
+          try {
+            var pr = to ? a.send(data, { target: to }) : a.send(data);
+            if (pr && pr.catch) pr.catch(function(){});
+          } catch(e){}
+        },
+        function(f){ a.onMessage(function(data, ctx){ f(data, ctx && (ctx.peerId || ctx.userId)); }); }
+      ];
+    },
+    start: function(){
+      started = true;
+      var q = queue; queue = [];
+      q.forEach(function(ev){ emit(ev[0], ev[1]); });
+    },
+    leave: function(){
+      var p = Promise.resolve().then(function(){ return room.leave(); }).catch(function(){});
+      leaving[roomId] = p;
+      return p;
+    }
   };
 }
 
@@ -394,6 +439,7 @@ function localTransport(roomId, stream, dataOnly){
     onJoin: function(f){ H.join.push(f); },
     onLeave: function(f){ H.leave.push(f); },
     onStream: function(f){ H.stream.push(f); },
+    onError: function(){},
     action: function(name){
       A[name] = A[name] || [];
       return [
@@ -425,6 +471,18 @@ var missingSince = new Map();          // peerId -> از کی بقیه او را
 var sendHello = null, sendState = null, sendChat = null, sendBeat = null;
 var rejoining = false, lastRejoin = 0, rejoinCount = 0, hiddenAt = 0, timersOn = false;
 var aloneSince = 0, enteredAt = 0, hintShown = false;
+var errLog = [];
+function noteError(scope, err){
+  var code = (err && err.code) ? err.code : String((err && err.message) || err);
+  errLog.push(scope + ': ' + code);
+  if (errLog.length > 12) errLog.shift();
+  if (code === 'relay-failed') {
+    if (scope === 'room' && inRoom) showNotice('به هیچ‌کدام از سرورهای سیگنال وصل نشدیم (relay-failed). اینترنت یا فیلترشکن را بررسی کن و «اتصال مجدد» را بزن.');
+    if (scope === 'lobby') setLobbyStatus('به سرورهای سیگنال لابی وصل نشدیم. «تازه‌سازی» را بزن. ورود به کلاس CRA ممکن است.');
+  } else if (code === 'peer-connect-failed' && scope === 'room' && inRoom) {
+    showNotice('اتصال مستقیم با یکی از اعضا ناموفق بود، چون شبکه‌ی یکی از شماها آن را نمی‌پذیرد. برای حل کامل، TURN لازم است.');
+  }
+}
 
 // لابی
 var lobbyT = null, sendAnn = null, lobbyPeers = new Set(), lobbyStarting = false, annSeq = 0;
@@ -532,6 +590,7 @@ async function startLobby(){
       if (s.length && sendAnn) { try { sendAnn({ list: s }, id); } catch(e){} }
     });
     t.onLeave(function(id){ lobbyPeers.delete(id); updateLobbyCount(); });
+    if (t.onError) t.onError(function(e){ noteError('lobby', e); });
     t.start();
     setLobbyStatus('');
     updateLobbyCount();
@@ -829,6 +888,7 @@ function wire(t){
     addMsg('', 'یک نفر وارد شد', false, true);
   });
   t.onLeave(function(id){ removePeer(id, false); });
+  if (t.onError) t.onError(function(e){ noteError('room', e); });
   t.onStream(function(stream, id){
     var a = audioEls.get(id);
     if (!a) {
@@ -862,7 +922,7 @@ async function rejoin(manual){
   aloneSince = 0; enteredAt = now; hintShown = false;
   var cfgAtStart = roomCfg;
   addMsg('', 'در حال اتصال مجدد...', false, true);
-  try { transport.leave(); } catch(e){}
+  try { await transport.leave(); } catch(e){}
   Array.from(members.keys()).forEach(function(id){ if (id !== 'me') removePeer(id, true); });
   rosters.clear();
   missingSince.clear();
@@ -1096,6 +1156,8 @@ async function runDiag(){
       L.push('• ' + (m ? m.name : 'ناشناس') + ' | ' + pc.connectionState + ' / ' + pc.iceConnectionState + ' | ' + pi);
     }
   }
+  L.push('کتابخانه: trystero 0.27.0');
+  if (errLog.length) L.push('آخرین خطاها: ' + errLog.slice(-5).join(' | '));
   out.textContent = L.join('\n');
 }
 function openDiag(){
