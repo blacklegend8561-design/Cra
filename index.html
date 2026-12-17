@@ -129,7 +129,7 @@ select{width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);b
     <div class="row"><input id="testIn" type="checkbox"><label for="testIn" style="margin:0">حالت تست محلی (فقط تب‌های همین مرورگر)</label></div>
     <button id="joinBtn" class="btn">ورود به لابی</button>
     <div id="loginErr" class="err" role="alert"></div>
-    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۸</div>
+    <div class="hint">وقتی وارد یک روم شوی میکروفونت روشن است. برای جلوگیری از اکو، هدفون بزن. · نسخه ۹</div>
   </div>
 </div>
 
@@ -242,6 +242,26 @@ var TURN_STATIC = [{
 var STUN_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 var iceCache = null, iceCacheAt = 0, turnState = 'unset';
 var userTurn = null;      // تنظیم دستی TURN از صفحه‌ی ورود
+var turnIps = null;       // آی‌پی عددی سرور TURN که با DNS امن پیدا شد
+async function dohResolve(host){
+  var eps = [
+    'https://cloudflare-dns.com/dns-query?name=' + host + '&type=A',
+    'https://dns.google/resolve?name=' + host + '&type=A'
+  ];
+  var results = await Promise.all(eps.map(async function(url){
+    var ctl = new AbortController();
+    var tm = setTimeout(function(){ ctl.abort(); }, 3000);
+    try {
+      var res = await fetch(url, { signal: ctl.signal, headers: { accept: 'application/dns-json' } });
+      if (!res.ok) return [];
+      var js = await res.json();
+      return (js.Answer || []).filter(function(a){ return a.type === 1 && /^\d+\.\d+\.\d+\.\d+$/.test(a.data); }).map(function(a){ return a.data; });
+    } catch(e){ return []; } finally { clearTimeout(tm); }
+  }));
+  var out = [];
+  results.forEach(function(r){ r.forEach(function(ip){ if (out.indexOf(ip) < 0) out.push(ip); }); });
+  return out;
+}
 async function fetchTurnApi(url){
   var ctl = new AbortController();
   var tm = setTimeout(function(){ ctl.abort(); }, 5000);
@@ -270,6 +290,20 @@ async function getIceServers(){
       if (Array.isArray(js) && js.length) { list = list.concat(js); turnState = 'api'; }
       else turnState = 'api-empty';
     } catch(e){ console.warn('TURN fetch failed', e); turnState = 'api-failed'; }
+  }
+  // اگر فقط DNS فیلتر شده باشد، آدرس عددی سرور TURN جواب می‌دهد
+  if (TURN_STATIC.length) {
+    try {
+      var ips = await dohResolve('relay1.expressturn.com');
+      turnIps = ips;
+      if (ips.length) {
+        var urlsIp = [];
+        ips.slice(0, 2).forEach(function(ip){
+          urlsIp.push('turn:' + ip + ':3478?transport=udp', 'turn:' + ip + ':3478?transport=tcp', 'turn:' + ip + ':80?transport=tcp');
+        });
+        list = list.concat([{ urls: urlsIp, username: TURN_STATIC[0].username, credential: TURN_STATIC[0].credential }]);
+      }
+    } catch(e){ turnIps = []; }
   }
   if (turnState !== 'api-failed') { iceCache = list; iceCacheAt = Date.now(); }
   return list;
@@ -1201,6 +1235,7 @@ async function runDiag(){
   L.push('تنظیم TURN: ' + (names[turnState] || turnState));
   var ty = await gatherTypes(ice);
   L.push('STUN: ' + (ty.srflx ? 'کار می‌کند ✅' : 'جواب نداد ❌'));
+  if (turnIps !== null) L.push('آدرس عددی TURN (با DNS امن): ' + (turnIps.length ? turnIps.slice(0, 2).join(' ، ') : 'پیدا نشد'));
   L.push('TURN: ' + (ty.relay ? 'کار می‌کند ✅' : (turnState === 'unset' ? 'تنظیم نشده ❌' : 'جواب نداد ❌')));
   if (ty.relay) {
     L.push('TURN کار کرده روی: ' + ty.relayUrls.map(function(u){ return u.replace(/^turns?:/, '').slice(0, 44); }).join(' ، '));
